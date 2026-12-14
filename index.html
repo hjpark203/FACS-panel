@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FACS 패널 도우미</title>
+<meta name="claude:search" content="유세포분석(FACS) 패널을 4단계로 짜는 도구. 대상 종(사람·마우스·래트)과 호중구·호산구·호염기구 세부 아형과 세포독성 T세포를 포함한 과립구부터 림프구, 탈진·조직상주 T세포 같은 최근 연구 아형, 암세포까지 분석할 세포 아형을 여러 개 고르고, 장비 레이저 수와 종류, 채널을 차례로 고르고, 아형별 gating 전략을 장단점과 함께 골라 튜브별로 형광색소를 자동 배정한다. 직접·간접(2차 항체) 염색, 표면·세포내 위치, 자극에 따라 변하는 발현량, 대표 클론과 숙주, 충돌 조합 색 표시, 발광 스펙트럼 근사 그래프가 있다. Flow cytometry panel builder wizard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e9ecf2);--mute:light-dark(#5a6070,#9aa3b5);--line:light-dark(#d9dde5,#2a303c);--card:light-dark(#f4f6f9,#171b23);--red:light-dark(#c1121f,#ff5a64);--blue:light-dark(#0b4f8a,#6fb4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 8px;font-weight:700}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px}h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 10px}
+.note{font-size:13px;color:var(--mute)}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button.main{background:var(--blue);color:#fff;border-color:var(--blue)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--red);outline-offset:2px}
+select,input[type=text],input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;width:100%}
+.hard{color:var(--red);font-weight:600}.ok{color:var(--blue)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0}
+.sf{display:grid;gap:4px;font-size:14px}.sf>span:first-child{color:var(--mute)}
+.sfi{display:flex;align-items:center;gap:6px}.sfi em{font-style:normal;font-size:14px;color:var(--mute);white-space:nowrap}
+.tight{color:#c77700}
+.mt{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}.mt th,.mt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}.mt th{color:var(--mute);font-weight:600}
+.mt tr.neg td{color:var(--red)}.uli{width:80px;min-height:36px}
+.scroll{overflow-x:auto}.mtx th,.mtx td{text-align:center;white-space:nowrap}.mtx th:first-child,.mtx td:first-child{text-align:left;position:sticky;left:0;background:var(--bg);white-space:normal;min-width:150px}.mtx td.on{color:var(--blue);font-size:18px}.mtx tr.tot td{border-top:2px solid var(--ink)}
+.qs{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px;background:var(--card)}.qs>h3:first-child{margin-top:0}
+.qs .mtx th:first-child,.qs .mtx td:first-child{background:var(--card)}
+.mixc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}.mixc h4{margin:0 0 4px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:14px}
+.steps button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:8px 12px;min-height:56px;font-size:14px;line-height:1.25}
+.steps button b{font-size:13px;color:var(--mute)}
+.steps button.on{background:var(--blue);color:#fff;border-color:var(--blue)}.steps button.on b{color:#dbe9ff}
+@media(max-width:520px){.steps button span{display:none}}
+</style>
+<header class="band"><div class="wrap">
+<h1>FACS 패널 도우미</h1>
+<p>분석할 세포 아형에서 시작해 장비에 맞는 gating 전략과 형광색소 조합까지 차례로 정합니다.</p>
+<nav class="steps" id="steps"></nav>
+</div></header>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;background:var(--bg)}
+.chip.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue);font-weight:600}
+.chip.cx{border-color:var(--red)}.chip.cw{border-color:var(--red);border-style:dashed}
+.chip input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+.chip.chc input{accent-color:var(--c)}
+.chip.chc.on{color:var(--ink);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.chip.chc.on:not(.cx):not(.cw){border-color:var(--c);border-width:2px}
+.lzc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.grp{margin:16px 0 6px;font-size:15px;font-weight:700}.lin{margin:12px 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
+.fam{display:grid;gap:6px;margin-top:8px}.kid{margin-left:22px;padding-left:12px;border-left:2px solid var(--line)}
+.lzc input{width:72px;text-align:center}
+.lzc button{min-height:40px;padding:0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.card.on{border:2px solid var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--bg))}
+.card.over{opacity:.6}
+.rank{font-size:13px;font-weight:700;color:var(--blue)}
+.mk{display:flex;flex-wrap:wrap;gap:4px}.mk span{font-size:13px;padding:1px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.pc{font-size:14px}.pc b{color:var(--blue)}.pc i{font-style:normal;color:var(--red);font-weight:600}
+.sub{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:20px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.sum div{background:var(--card);border-radius:12px;padding:10px 14px}.sum b{display:block;font-size:28px;line-height:1.1}
+</style>
+<main id="view" class="band"><div class="wrap"><p class="note">불러오는 중…</p></div></main>
+
+<style>
+.plate{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
+#chart{width:100%;height:230px;display:block}
+#chart .cv{cursor:pointer;outline:none}#chart .cv .pk{opacity:0}
+#chart:has(.cv:hover,.cv:focus) .cv:not(:hover):not(:focus){opacity:.15}
+#chart .cv:hover .pk,#chart .cv:focus .pk{opacity:1}
+#chart .cv:hover path,#chart .cv:focus path{fill-opacity:.6;stroke-width:4}
+#chart .cv:hover text,#chart .cv:focus text{font-weight:700}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.3fr) 44px;gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.row.g{border-left:6px solid var(--g);background:color-mix(in srgb,var(--g) 13%,transparent);padding-left:8px;border-radius:6px}
+.row .x{padding:0;width:44px}
+.row .nm{font-weight:600;padding-top:10px}
+.row .ab{grid-column:1/-1;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.row .ab a{color:var(--blue)}
+.ind{display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px;color:var(--ink);cursor:pointer}
+.ind input{width:18px;height:18px;accent-color:var(--blue)}
+.ab select{width:auto;min-height:36px;font-size:14px}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.row .fs{grid-column:1/3;grid-row:2}.row .x{grid-row:1;grid-column:3}}
+.gb{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--g);border-radius:999px;padding:1px 8px;margin-top:4px}
+.lock{font-size:12px;color:var(--blue)}
+.warn{padding-left:20px}.warn li{margin-bottom:8px}
+.warn li.g{border-left:5px solid var(--g);padding-left:8px;list-style:none;margin-left:-20px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.addf{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1fr) auto;gap:8px;margin-top:12px}
+@media(max-width:560px){.addf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.addf button{grid-column:1/-1}}
+footer{border-top:1px solid var(--line)}footer a{color:var(--blue)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:24px}
+.cols ul{padding-left:20px;margin:0}.cols li{margin-bottom:6px}
+</style>
+<footer class="band"><div class="wrap">
+<p class="note">이 도구의 밝기 등급, 최대 파장, 발현량, 클론 정보는 공개 자료를 정리한 대략값이고 시작점일 뿐입니다. 클론과 형광색소의 실제 판매 여부, 종 반응성은 각 항체 링크에서 주문 전에 꼭 확인하세요. BD는 형광 밝기가 장비, 레이저 출력, 필터 구성에 따라 달라질 수 있다고 밝힙니다.</p>
+<p class="note">자료: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3409649/">Maecker 외 2012, HIPC 8색 패널</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3824047/">Misharin 외 2013, 마우스 폐 대식세포·DC</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6478557/">마우스 BALF·폐 골수계 gating 예</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11115438/">사람·마우스 과립구 마커 (가이드라인 표)</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7653073/">사람 과립구 gating (iScience 2020)</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4935811/">Bronte 외 2016, MDSC 권고</a> · <a href="https://www.bio-rad-antibodies.com/rat-markers-antibodies.html">Bio-Rad 래트 마커</a> · <a href="https://www.nature.com/articles/s41568-019-0129-5">탈진 T세포 전구·말기 (Nat Rev Cancer)</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8485744/">TRM 정의와 한계</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9009135/">Tph·Tfh (Immunol Rev 2022)</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12868258/">ABC·DN B세포 (2026)</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/28715616/">OMIP-039 적응형 NK</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9086501/">호중구 발달 단계 마커 표</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8561104/">호중구 아형 마커 (Immunology 2021)</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5004964/">Mesnil 외 2016, 상주·염증형 호산구</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4818434/">호염기구 활성화와 CD123 감소</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10020589/">호염기구 식별 표준화 (2023)</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2638730/">CD57과 granzyme·perforin</a> · <a href="https://www.bdbiosciences.com/en-at/learn/applications/multicolor-flow-cytometry/lasers-and-dyes">BD Lasers and dyes</a> · <a href="https://pathology.medicine.uiowa.edu/sites/pathology.medicine.uiowa.edu/files/2024-09/BioLegend%20Fluorephores%20Brightness%20Index.pdf">BioLegend Brightness Index</a> · <a href="https://www.sonybiotechnology.com/applications/flurochrome-selection">Sony Fluorochrome selection</a></p>
+</div></footer>
+
+<script>
+{
+const F=[
+{n:'BUV395',l:355,em:395,b:2},{n:'BUV737',l:355,em:735,b:3,t:1},
+{n:'BV421',l:405,em:421,b:4},{n:'Pacific Blue',l:405,em:455,b:1},{n:'BV510',l:405,em:510,b:2},
+{n:'BV605',l:405,em:603,b:3,t:1},{n:'BV650',l:405,em:645,b:4,t:1},{n:'BV711',l:405,em:711,b:4,t:1},{n:'BV786',l:405,em:786,b:3,t:1},
+{n:'BB515',l:488,em:515,b:4},{n:'FITC',l:488,em:519,b:2},{n:'Alexa Fluor 488',l:488,em:519,b:2},
+{n:'PerCP',l:488,em:678,b:1},{n:'PerCP-Cy5.5',l:488,em:690,b:2,t:1},
+{n:'PE',l:561,a:488,em:575,b:4},{n:'PE-CF594',l:561,a:488,em:612,b:4,t:1},{n:'PE-Cy5',l:561,a:488,em:670,b:4,t:1},{n:'PE-Cy7',l:561,a:488,em:785,b:3,t:1},
+{n:'APC',l:640,em:660,b:4},{n:'Alexa Fluor 647',l:640,em:665,b:3},{n:'APC-R700',l:640,em:704,b:2,t:1},{n:'Alexa Fluor 700',l:640,em:719,b:1},
+{n:'APC-Cy7',l:640,em:779,b:1,t:1},{n:'APC-H7',l:640,em:782,b:1,t:1}];
+const SP=[
+['BV421','Pacific Blue','hard','BD 안내: 발광이 거의 같아 동시에 쓸 수 없음'],
+['PerCP-Cy5.5','PE-Cy5','hard','Sony 안내: 함께 쓰기 어려운 조합'],
+['PerCP-Cy5.5','PerCP','hard','Sony 안내: 함께 쓰기 어려운 조합'],
+['PE','PE-CF594','warn','Sony는 비호환으로 표기. 함께 쓰면 보정 부담이 큼'],
+['PE-Cy7','APC-Cy7','warn','Sony 안내: 레이저가 한 점에 모이는(collinear) 장비에서는 비호환'],
+['PE-Cy7','APC-H7','warn','Sony 안내: 레이저가 한 점에 모이는(collinear) 장비에서는 비호환'],
+['PE-Cy5','APC','warn','PE-Cy5는 적색 레이저에서도 일부 여기되어 APC 검출기로 넘어갈 수 있음'],
+['PE-Cy5','Alexa Fluor 647','warn','PE-Cy5는 적색 레이저에서도 일부 여기되어 같은 검출기로 넘어갈 수 있음']];
+const HOSTS=['마우스','래트','아르메니안 햄스터','시리안 햄스터','토끼','염소','사람'];
+const LIVE='Live/dead';
+/* 마커 정보: [발현량, [[클론, 숙주]...], 메모, 위치(s 표면·c 세포질·n 핵)] */
+const LDN='생존 염색 시약. 배정된 색과 같은 채널의 fixable viability dye나 7-AAD 등을 고르세요';
+const M={
+human:{
+'Live/dead':['high',[],LDN],
+'CD45':['high',[['HI30','마우스']]],'CD3':['high',[['UCHT1','마우스'],['SK7','마우스']]],
+'CD4':['high',[['RPA-T4','마우스'],['SK3','마우스']]],'CD8':['high',[['SK1','마우스'],['RPA-T8','마우스']]],
+'CCR7':['low',[['G043H7','마우스']]],'CD45RA':['high',[['HI100','마우스']]],'CD45RO':['mid',[['UCHL1','마우스']]],
+'CD38':['mid',[['HIT2','마우스']]],'HLA-DR':['high',[['L243','마우스']]],'CD206':['mid',[['15-2','마우스']],'mannose receptor'],'CD169':['mid',[['7-239','마우스']],'Siglec-1'],
+'CD25':['low',[['BC96','마우스'],['M-A251','마우스']]],'CD127':['low',[['A019D5','마우스']]],'CCR4':['low',[['L291H4','마우스']]],
+'Foxp3':['mid',[['236A/E7','마우스'],['259D','마우스']],'전사인자: 핵 내 염색용 고정·투과 키트 필요','n'],
+'CXCR3':['low',[['G025H7','마우스']]],'CCR6':['low',[['G034E3','마우스']]],
+'CD19':['high',[['HIB19','마우스'],['SJ25C1','마우스']]],'CD20':['high',[['2H7','마우스']]],
+'CD24':['mid',[['ML5','마우스']]],'CD27':['mid',[['O323','마우스'],['M-T271','마우스']]],'IgD':['high',[['IA6-2','마우스']]],
+'CD138':['mid',[['MI15','마우스']]],
+'Lin (CD3·CD19·CD20)':['high',[['UCHT1 / HIB19 / 2H7','마우스']],'세 항체를 같은 색으로 묶는 계보 제외(dump) 채널'],
+'Lin (CD3·CD19·CD56)':['high',[['UCHT1 / HIB19 / HCD56','마우스']],'세 항체를 같은 색으로 묶는 계보 제외(dump) 채널'],
+'CD141':['mid',[['M80','마우스'],['1A4','마우스']]],'CD1c':['mid',[['L161','마우스']]],'CD303':['mid',[['201A','마우스']]],'CLEC9A':['low',[['8F9','마우스']]],
+'Lin (ILC용)':['high',[['CD3·CD14·CD16·CD19·CD56 혼합','마우스']],'T·B·NK·단핵구 마커를 같은 색으로 묶는 계보 제외 채널'],
+'CD14':['high',[['M5E2','마우스']]],'CD16':['high',[['3G8','마우스']]],'CD56':['mid',[['HCD56','마우스']]],
+'CD11c':['mid',[['3.9','마우스']]],'CD123':['mid',[['6H6','마우스']]],'CD11b':['high',[['ICRF44','마우스']]],
+'CD15':['high',[['W6D3','마우스']]],'CD66b':['high',[['G10F5','마우스']]],'Siglec-8':['mid',[['7C9','마우스']]],
+'CCR3':['mid',[['5E8','마우스']]],'FcεRIα':['mid',[['AER-37 (CRA-1)','마우스']]],'CD203c':['mid',[['NP4D6','마우스']]],
+'CD117':['mid',[['104D2','마우스']]],'CD33':['mid',[['WM53','마우스']]],
+'TCRγδ':['mid',[['B1','마우스'],['11F2','마우스']]],'TCR Vα7.2':['mid',[['3C10','마우스']]],'CD161':['mid',[['HP-3G10','마우스']]],
+'CRTH2':['low',[['BM16','래트']]],
+'EpCAM':['unk',[['9C4','마우스']],'암종에 따라 발현 차이가 큼'],'CD31':['mid',[['WM59','마우스']]],
+'PD-1':['var',[['EH12.2H7','마우스']],'활성화·만성 자극에 따라 발현이 변함'],'TIM-3':['var',[['F38-2E2','마우스']]],
+'TCF1':['mid',[['C63D9','토끼']],'전사인자: 핵 내 염색','n'],'CXCR5':['low',[['J252D4','마우스'],['RF8B2','래트']]],
+'CD69':['var',[['FN50','마우스']],'활성화 때도 올라가므로 단독으로 상주 판단은 어려움'],'CD103':['mid',[['Ber-ACT8','마우스']]],'CD49a':['mid',[['TS2/7','마우스']]],
+'CD21':['mid',[['Bu32','마우스']]],'T-bet':['mid',[['4B10','마우스']],'전사인자: 핵 내 염색','n'],
+'NKG2C':['mid',[['134591','마우스']]],'NKp46':['mid',[['9E2','마우스']]],'CD57':['mid',[['HNK-1','마우스']]],'NKG2A':['mid',[['S19004C','마우스'],['Z199','마우스']]],
+'CD10':['mid',[['HI10a','마우스']],'성숙 호중구 마지막 단계에서 나타남'],'CD101':['mid',[['BB27','마우스']]],'CD49d':['low',[['9F10','마우스']]],
+'CD62L':['var',[['DREG-56','마우스']],'노화되면 줄고 활성화되면 빠르게 떨어져 나감'],'CXCR4':['var',[['12G5','마우스']],'노화(senescent) 호중구에서 증가'],
+'CD63':['var',[['H5C6','마우스']],'탈과립(활성화) 표지'],'CD28':['mid',[['CD28.2','마우스']]],'KLRG1':['mid',[],'사람용 클론은 제품에서 직접 확인'],
+'Granzyme B':['var',[['GB11','마우스']],'세포질 내 염색','c'],'Perforin':['mid',[['dG9','마우스']],'세포질 내 염색','c'],
+'CD107a':['var',[['H4A3','마우스']],'자극하는 동안 항체를 함께 넣어 표지'],'IFN-γ':['var',[['4S.B3','마우스']],'자극 + 골지 차단제 후 세포질 내 염색','c'],'TNF':['var',[['MAb11','마우스']],'자극 + 골지 차단제 후 세포질 내 염색','c'],
+'PD-L1':['var',[['29E.2A3','마우스']],'염증 신호에 따라 발현이 변함']},
+mouse:{
+'Live/dead':['high',[],LDN],
+'CD45':['high',[['30-F11','래트']]],'CD3e':['high',[['145-2C11','아르메니안 햄스터'],['17A2','래트']]],
+'CD4':['high',[['GK1.5','래트'],['RM4-5','래트']]],'CD8a':['high',[['53-6.7','래트']]],
+'CD44':['high',[['IM7','래트']]],'CD62L':['mid',[['MEL-14','래트']]],
+'CD25':['low',[['PC61','래트']]],'Foxp3':['mid',[['FJK-16s','래트'],['MF-14','래트']],'전사인자: 핵 내 염색용 고정·투과 키트 필요','n'],
+'CD19':['high',[['6D5','래트'],['1D3','래트']]],'B220':['high',[['RA3-6B2','래트']]],'CD138':['mid',[['281-2','래트']]],
+'Ly6G':['high',[['1A8','래트']]],'Siglec-F':['mid',[['E50-2440','래트'],['S17007L','래트']]],
+'CD11c':['mid',[['N418','아르메니안 햄스터']]],'CD64':['low',[['X54-5/7.1','마우스']]],
+'CD11b':['high',[['M1/70','래트']]],'Ly6C':['mid',[['HK1.4','래트']]],'MHCII':['high',[['M5/114.15.2','래트']]],
+'F4/80':['mid',[['BM8','래트']]],'XCR1':['low',[['ZET','마우스']]],'CD172a':['mid',[['P84','래트']]],
+'NK1.1':['mid',[['PK136','마우스']]],'NKp46':['low',[['29A1.4','래트']]],
+'CD49b':['mid',[['DX5','래트']]],'FcεRIα':['mid',[['MAR-1','아르메니안 햄스터']]],'CD117':['mid',[['2B8','래트'],['ACK2','래트']]],
+'TCRγδ':['mid',[['GL3','아르메니안 햄스터']]],
+'Lin (마우스)':['high',[['CD3e·B220·CD11b·Gr-1·Ter-119 혼합','래트·햄스터']],'계보 마커를 같은 색으로 묶는 제외 채널'],
+'CD127':['low',[['A7R34','래트']]],'CD90.2':['high',[['30-H12','래트']]],'KLRG1':['mid',[['2F1','시리안 햄스터']]],
+'GATA3':['mid',[['TWAJ','래트']],'전사인자: 핵 내 염색','n'],
+'EpCAM':['unk',[['G8.8','래트']],'암종에 따라 발현 차이가 큼'],'CD31':['mid',[['MEC13.3','래트'],['390','래트']]],
+'PD-1':['var',[['29F.1A12','래트'],['RMP1-30','래트']],'활성화·만성 자극에 따라 발현이 변함'],'TIM-3':['var',[['RMT3-23','래트']]],
+'Ly108 (SLAMF6)':['mid',[['330-AJ','래트']]],'TCF1':['mid',[['C63D9','토끼']],'전사인자: 핵 내 염색','n'],
+'CXCR5':['low',[['L138D7','래트'],['2G8','래트']]],
+'CD45 (혈관 내 i.v. 표지)':['high',[['30-F11','래트']],'희생 몇 분 전 정맥 주사로 혈관 안 세포만 표지. 조직 염색용 CD45와 다른 색을 써야 함'],
+'CD69':['var',[['H1.2F3','아르메니안 햄스터']],'활성화 때도 올라가므로 단독으로 상주 판단은 어려움'],'CD103':['mid',[['2E7','아르메니안 햄스터']]],
+'CD21/35':['mid',[['7E9','래트']]],'CD23':['high',[['B3B4','래트']]],'T-bet':['mid',[['4B10','마우스']],'전사인자: 핵 내 염색','n'],
+'CXCR2':['mid',[['SA044G4','래트']]],'CXCR4':['var',[['L276F12','래트'],['2B11','래트']],'미성숙·노화 호중구에서 높음'],
+'CD101':['mid',[['Moushi101','래트']]],'CCR3':['mid',[['J073E5','래트']]],'CD200R3':['mid',[['Ba13','래트']],'염증 시 발현이 크게 변할 수 있음'],
+'Granzyme B':['var',[['GB11','마우스']],'세포질 내 염색 (사람·마우스 반응 클론)','c'],'CD107a':['var',[['1D4B','래트']],'자극하는 동안 항체를 함께 넣어 표지'],
+'IFN-γ':['var',[['XMG1.2','래트']],'자극 + 골지 차단제 후 세포질 내 염색','c'],
+'PD-L1':['var',[['10F.9G2','래트']],'염증 신호에 따라 발현이 변함']},
+rat:{
+'Live/dead':['high',[],LDN],
+'CD45':['high',[['OX-1','마우스']]],'CD3':['high',[['G4.18','마우스']]],
+'CD4':['high',[['OX-35','마우스'],['W3/25','마우스']],'단핵구에도 약하게 발현'],'CD8a':['high',[['OX-8','마우스']],'NK세포에도 발현 (CD3−CD8a+는 NK)'],
+'CD25':['low',[['OX-39','마우스']]],'Foxp3':['mid',[['FJK-16s','래트']],'전사인자: 핵 내 염색. 마우스·래트 교차반응 여부를 제품에서 확인','n'],
+'CD45RA (B세포)':['mid',[['OX-33','마우스']],'래트 B세포에만 붙음. 양성·음성 분리가 늘 깨끗하지는 않다고 안내됨'],
+'CD161a':['mid',[['10/78','마우스']],'NK세포 전부와 일부 T세포에 발현'],
+'CD11b/c':['high',[['OX-42','마우스']]],'His48 (과립구)':['high',[['His48','마우스']]],
+'MHCII (RT1B)':['high',[['OX-6','마우스']]],'CD68':['mid',[['ED1','마우스']],'대식세포. 주로 세포 안에 있어 투과 후 염색','c'],
+'CD163':['mid',[['ED2','마우스']]],'TCRγδ':['mid',[['V65','마우스']]],
+'CD31':['mid',[['TLD-3A12','마우스']]],
+'CD43':['high',[['W3/13','마우스']],'단핵구 아형 구분(CD43hi·lo), T세포에도 발현'],'CD45R (B220)':['high',[['HIS24','마우스']]],
+'CD161 (3.2.3)':['mid',[['3.2.3','마우스']],'NK세포. 단핵구 대부분에도 발현'],'CD172a':['mid',[['OX-41','마우스']],'SIRPα: 단핵구·대식세포, cDC2'],
+'CD103 (OX62)':['mid',[['OX-62','마우스']],'래트 수지상세포 표지. γδ T세포에도 발현'],'RP-1 (호중구)':['mid',[['RP-1','마우스']]],
+'CD45RC':['high',[['OX-22','마우스']],'CD4 T: high는 naive, low는 기억(재발현하는 기억세포도 있음)']}};
+const SUB={
+human:[
+{id:'hGr',g:'과립구',name:'과립구 전체 한 번에 (호중구·호산구·호염기구)',st:[
+{t:'과립구 3종 확장 구성',m:[LIVE,'CD45','CD11b','CD15','CD16','Siglec-8','CD123','HLA-DR','FcεRIα'],p:'호중구(CD15+CD16+), 호산구(CD15+CD16−Siglec-8+), 호염기구(CD123+HLA-DR−FcεRIα+)를 한 튜브로',c:'9채널 필요. 과립구는 PBMC 분리 때 대부분 빠지므로 전혈이나 적혈구 용혈 시료로'},
+{t:'과립구 최소 구성',m:[LIVE,'CD45','CD66b','CD16','CD123','HLA-DR'],p:'6채널로 호중구(CD66b+CD16+), 호산구(CD66b+CD16−), 호염기구(CD123+HLA-DR−) 구분',c:'호염기구가 활성화되면 CD123이 줄 수 있어 활성화 실험에는 CD203c 등을 추가'}]},
+{id:'hNeu',g:'과립구',name:'호중구 (성숙·미성숙·노화·LDN)',st:[
+{t:'성숙 단계 구성',m:[LIVE,'CD45','CD11b','CD15','CD66b','CD16','CD10','CD101','CD49d'],p:'CD15+CD66b+ 중 성숙(CD16high CD10+ CD101+), 미성숙(CD16int CD10− CD101+), 전구(preNeu, CD101− CD49d중간)를 나눔',c:'9채널 필요. 전구 단계는 주로 골수에 있고, 혈액에서는 응급 과립구 생성 때 늘어남'},
+{t:'노화·활성 구성',m:[LIVE,'CD45','CD11b','CD15','CD16','CD62L','CXCR4'],p:'CXCR4high CD62Llow 노화 호중구와 CD62L이 떨어져 나간 활성 호중구를 봄',c:'CD62L은 노화로도, 활성화로도 줄어 둘을 CXCR4와 함께 해석해야 함. 시료 처리 중 활성화되지 않게 주의'},
+{t:'저밀도 호중구(LDN) 구성',m:[LIVE,'CD45','CD15','CD14','CD66b','CD16','CD10'],p:'PBMC 층에 섞인 CD15high CD14low 호중구를 찾고, CD10·CD16으로 성숙도를 나눔',c:'LDN은 성숙·미성숙이 섞인 집단이고, PMN-MDSC와 표지만으로는 구분되지 않음'}]},
+{id:'hEos',g:'과립구',name:'호산구 (상주·염증형)',st:[
+{t:'호산구 기본 구성',m:[LIVE,'CD45','CD11b','CD16','Siglec-8','CCR3'],p:'CD16− 과립구 중 Siglec-8+CCR3+로 호산구 확인',c:'호산구는 자가형광이 있어 미염색 대조군 필요'},
+{t:'상주·염증형 구성 (Mesnil 2016)',m:[LIVE,'CD45','CD16','Siglec-8','CD62L','CD123'],p:'Siglec-8+ 중 CD62L+ CD123low 상주형과 CD62Llow CD123high 염증형을 구분',c:'사람 근거는 폐 조직과 천식 객담 비교 자료라 혈액에 그대로 적용하기는 조심해야 함'}]},
+{id:'hBaso',g:'과립구',name:'호염기구 (식별·활성화)',st:[
+{t:'호염기구 식별 구성',m:[LIVE,'CD45','CD3','CD123','HLA-DR','CD203c','FcεRIα','CCR3'],p:'CD123+HLA-DR−에 CD203c·FcεRIα·CCR3를 더해 두 가지 이상 표지로 확인',c:'7채널 필요. 혈액 백혈구의 2% 미만이라 이벤트를 많이 모아야 함'},
+{t:'활성화 검사(BAT) 구성',m:[LIVE,'CD3','CD203c','CD123','HLA-DR','CD63'],p:'CD203c로 먼저 잡고 CD63(탈과립)·CD203c 증가로 활성화를 봄',c:'활성화되면 CD123이 줄 수 있어 CD123만으로 gate하면 놓침. 헤파린 채혈, 자극·비자극 비교 필요'}]},
+{id:'hMast',g:'과립구',name:'비만세포 (조직)',st:[
+{t:'CD117·FcεRIα·CD203c 구성',m:[LIVE,'CD45','CD117','FcεRIα','CD203c'],p:'비만세포(CD117+CD203c+)와 호염기구(CD203c+CD117−)를 구분',c:'조직 해리 과정에서 수가 적고 손상되기 쉬움'}]},
+{id:'hM',g:'단핵구·대식세포·DC',name:'단핵구 전체 (세 아형 한 번에)',st:[
+{t:'HIPC DC/단핵구/NK 패널',m:[LIVE,'Lin (CD3·CD19·CD20)','CD14','CD16','CD56','CD11c','CD123','HLA-DR'],p:'한 튜브로 단핵구 아형과 함께 mDC·pDC, NK까지 봄 (DC·NK를 자세히 보려면 수지상세포·NK세포 항목 사용)',c:'계보 제외 채널에 항체 3개를 같은 색으로 준비해야 함'},
+{t:'최소 단핵구 구성',m:[LIVE,'CD45','CD14','CD16','HLA-DR'],p:'CD14·CD16으로 classical·intermediate·non-classical 단핵구 구분',c:'DC와 NK는 구분하지 못함'}]},
+{id:'hDC',g:'단핵구·대식세포·DC',name:'수지상세포 전체 (cDC1·cDC2·pDC 한 번에)',st:[
+{t:'CD141·CD1c·CD123 구성',m:[LIVE,'Lin (CD3·CD19·CD56)','CD14','HLA-DR','CD11c','CD141','CD1c','CD123'],p:'Lin−CD14−HLA-DR+ 중 CD11c+에서 cDC1(CD141+)과 cDC2(CD1c+)를, CD11c−CD123+로 pDC를 구분',c:'8채널 필요. CD141은 활성화된 pDC·CD1c+ DC에서도 올라갈 수 있어 cDC1 확인에는 CLEC9A가 더 특이적'},
+{t:'CLEC9A·CD1c·CD303 구성',m:[LIVE,'Lin (CD3·CD19·CD56)','CD14','HLA-DR','CLEC9A','CD1c','CD303'],p:'CLEC9A로 cDC1, CD1c로 cDC2, CD303(BDCA-2)로 pDC를 더 특이적으로 확인',c:'CLEC9A는 DC가 성숙하면 빠르게 줄어듦. CD123+CD303+ gate에 DC 전구세포가 섞일 수 있음'}]},
+{id:'hMDSC',g:'단핵구·대식세포·DC',name:'MDSC (골수유래 억제세포)',st:[
+{t:'Bronte 2016 권고 구성',m:[LIVE,'Lin (CD3·CD19·CD56)','HLA-DR','CD11b','CD33','CD14','CD15'],p:'M-MDSC(CD11b+CD14+HLA-DRlow/−CD15−), PMN-MDSC(CD11b+CD14−CD15+), early-MDSC(Lin−HLA-DR−CD33+) 구분',c:'표지만으로는 단핵구·호중구와 MDSC를 완전히 가를 수 없어 억제 기능 검증이 따로 필요'}]},
+{id:'hNK',g:'림프구',name:'NK세포 전체 (CD56bright·dim 한 번에)',st:[
+{t:'CD56·CD16 기본 구성',m:[LIVE,'CD45','CD3','CD14','CD56','CD16'],p:'CD3−CD14− 중 CD56bright CD16−/low(혈액 NK의 약 10%, 사이토카인 생산형)와 CD56dim CD16+(약 90%, 세포독성형)를 구분',c:'CD56은 일부 T세포에도 있어 CD3 제외가 필요하고, CD16은 단핵구에도 있어 CD14로 빼야 함'},
+{t:'성숙 단계 구성 (NKG2A·CD57)',m:[LIVE,'CD3','CD14','CD56','CD16','NKp46','NKG2A','CD57'],p:'NKp46으로 NK를 확인하고, CD56dim 안에서 NKG2A+CD57−(덜 성숙)부터 NKG2A−CD57+(말단 성숙)까지 단계를 봄',c:'8채널 필요. 적응형 NK(NKG2C)는 별도 항목 참고'}]},
+{id:'hCTL',g:'림프구',name:'세포독성 T세포 (CTL)',st:[
+{t:'표면 분화 구성 (살아 있는 채로)',m:[LIVE,'CD3','CD8','CD45RA','CCR7','CD27','CD28','CD57','KLRG1'],p:'CD57은 granzyme·perforin 발현과 강하게 연관돼 고정 없이 세포독성이 큰 세포를 고를 수 있음. CD27·CD28 소실, KLRG1로 말단 분화 확인',c:'9채널 필요. 세포독성 분자를 직접 보지는 않음'},
+{t:'세포독성 분자 세포내 구성',m:[LIVE,'CD3','CD8','CD45RA','CCR7','Granzyme B','Perforin'],p:'granzyme B와 perforin을 직접 측정',c:'고정·투과가 필요해 세포를 살려 쓸 수 없음'},
+{t:'탈과립·사이토카인 기능 구성',m:[LIVE,'CD3','CD8','CD107a','IFN-γ','TNF'],p:'자극 후 CD107a(탈과립)와 IFN-γ·TNF 생산으로 실제 기능을 봄',c:'항원·PMA/ionomycin 자극과 골지 차단제가 필요하고, CD107a 항체는 자극 중에 넣어야 함. 비자극 대조군 필수'},
+{t:'최소 CD8 T세포 구성',m:[LIVE,'CD45','CD3','CD8'],p:'4채널로 CD8 T세포 전체를 잡아 T세포 등 다른 아형과 한 Group으로 묶기 쉬움',c:'naive부터 효과·기억 세포까지 모든 CD8 T가 들어가고, 일부 NK·NKT도 CD8을 가짐. 세포독성 분화나 기능은 구분하지 못함'}]},
+{id:'hT',g:'림프구',name:'T세포 전체 (CD4·CD8, naive·memory 한 번에)',st:[
+{t:'HIPC 표준 T세포 패널',m:[LIVE,'CD3','CD4','CD8','CCR7','CD45RA','CD38','HLA-DR'],p:'여러 기관이 비교할 수 있게 표준화된 8색 구성. naive·CM·EM·TEMRA와 활성화(CD38·HLA-DR)를 함께 봄',c:'8채널 필요. CCR7은 발현이 낮아 밝은 색소와 FMO 대조군이 필요'},
+{t:'최소 T세포 구성',m:[LIVE,'CD3','CD4','CD8'],p:'4채널로 어떤 장비에서든 가능',c:'분화·활성 상태는 구분하지 못함'}]},
+{id:'hTreg',g:'림프구',name:'조절 T세포(Treg)',st:[
+{t:'HIPC 표면 Treg 패널',m:[LIVE,'CD3','CD4','CD25','CD127','CCR4','CD45RO','HLA-DR'],p:'고정·투과 없이 CD25high CD127low로 정의. 세포를 살린 채 분리 가능',c:'Foxp3를 직접 보지 않아 활성화된 일반 T세포가 섞일 수 있음'},
+{t:'Foxp3 세포내 염색',m:[LIVE,'CD3','CD4','CD25','CD127','Foxp3'],p:'전사인자 Foxp3로 Treg를 확인',c:'고정·투과가 필요해 세포를 살려 쓸 수 없고, 탠덤 색소나 일부 표면 에피토프가 영향을 받을 수 있음'}]},
+{id:'hTh',g:'림프구',name:'Th1·Th2·Th17',st:[
+{t:'HIPC Th1/2/17 패널',m:[LIVE,'CD3','CD4','CD8','CXCR3','CCR6','CD38','HLA-DR'],p:'자극 없이 케모카인 수용체(CXCR3·CCR6)로 구분',c:'사이토카인 생산을 직접 보지 않음. CXCR3·CCR6은 발현이 낮아 밝은 색소가 필요'}]},
+{id:'hUT',g:'림프구',name:'γδ T·MAIT',st:[
+{t:'비전형 T세포 구성',m:[LIVE,'CD3','CD4','CD8','TCRγδ','TCR Vα7.2','CD161'],p:'γδ T(TCRγδ+)와 MAIT(TCR Vα7.2+CD161high)를 함께',c:'MAIT를 확정하려면 MR1 tetramer가 더 정확함'}]},
+{id:'hILC',g:'림프구',name:'선천 림프구(ILC)',st:[
+{t:'Lin−CD127+ ILC 구성',m:[LIVE,'CD45','Lin (ILC용)','CD127','CRTH2','CD117'],p:'Lin−CD127+ 안에서 ILC2(CRTH2+), ILC3(CRTH2−CD117+), ILC1(둘 다 음성)으로 나눔',c:'혈액에서 매우 드물어 많은 세포를 모아야 하고, 계보 제외 채널을 꼼꼼히 구성해야 함'}]},
+{id:'hB',g:'림프구',name:'B세포 전체 (naive·memory·transitional 한 번에)',st:[
+{t:'HIPC B세포 패널',m:[LIVE,'CD3','CD19','CD20','CD24','CD27','CD38','IgD'],p:'naive, memory, transitional, plasmablast까지 구분',c:'plasmablast처럼 드문 집단은 이벤트를 많이 모아야 함'},
+{t:'최소 B세포 구성',m:[LIVE,'CD19','CD27','IgD'],p:'4채널로 naive(IgD+CD27−)와 memory(CD27+) 구분',c:'transitional·plasmablast 구분은 어려움'}]},
+{id:'hPC',g:'림프구',name:'형질세포·형질모세포',st:[
+{t:'CD38high CD27high 구성',m:[LIVE,'CD19','CD20','CD27','CD38','CD138'],p:'형질모세포(CD27highCD38high)와 성숙 형질세포(CD138+)',c:'형질세포는 CD19·CD20이 줄어 B세포 gate에서 빠질 수 있음'}]},
+{id:'hTex',g:'림프구 (최근 연구 동향)',name:'탈진 T세포 (전구·말기)',st:[
+{t:'PD-1·TIM-3·TCF1 구성',m:[LIVE,'CD3','CD8','CD45RA','PD-1','TIM-3','TCF1'],p:'TCF1+PD-1+ 전구 탈진(면역관문 억제제에 반응)과 TCF1−PD-1+TIM-3+ 말기 탈진을 구분',c:'TCF1은 핵 내 염색이라 고정·투과 필요. 세포를 살려 분리할 수 없음'},
+{t:'표면만 쓰는 구성',m:[LIVE,'CD3','CD8','CD45RA','PD-1','TIM-3','CXCR5'],p:'전구 탈진(PD-1중간, CXCR5+, TIM-3−)과 말기 탈진(PD-1high TIM-3+)을 살아 있는 채로 구분',c:'CXCR5로 TCF1을 대신하는 것이라 종양·질환에 따라 일치도가 다를 수 있음'}]},
+{id:'hTRM',g:'림프구 (최근 연구 동향)',name:'조직상주 기억 T세포(TRM)',st:[
+{t:'CD69·CD103·CD49a 구성',m:[LIVE,'CD45','CD3','CD4','CD8','CD45RA','CD69','CD103','CD49a'],p:'조직의 기억 T세포 중 CD69+로 상주 세포를 보고, CD103·CD49a로 세분',c:'CD69는 활성화로도 올라가고, 장기에 따라 CD103이 없는 TRM도 많음. 조직 시료가 필요'}]},
+{id:'hTfh',g:'림프구 (최근 연구 동향)',name:'순환 Tfh·Tph',st:[
+{t:'CXCR5 × PD-1 구성',m:[LIVE,'CD3','CD4','CD45RA','CXCR5','PD-1'],p:'기억 CD4 T세포(CD45RA−)에서 PD-1high CXCR5+ Tfh와 PD-1high CXCR5− Tph를 구분. 자가면역 연구에서 많이 씀',c:'CXCR5는 발현이 낮아 밝은 색소와 FMO가 꼭 필요'}]},
+{id:'hAtB',g:'림프구 (최근 연구 동향)',name:'비전형 B세포 (ABC·DN2)',st:[
+{t:'CD21low CD11c+ 구성',m:[LIVE,'CD19','IgD','CD27','CD21','CD11c','CXCR5'],p:'IgD−CD27− DN B세포 중 CXCR5−CD11c+ DN2, CD21low CD11c+ 비전형 B세포를 구분',c:'이름과 정의가 연구마다 달라 기준 논문을 정하고 맞춰야 함'},
+{t:'T-bet 포함 구성',m:[LIVE,'CD19','IgD','CD27','CD21','CD11c','T-bet'],p:'T-bet으로 ABC를 직접 확인',c:'T-bet은 핵 내 염색이라 고정·투과 필요'}]},
+{id:'hANK',g:'림프구 (최근 연구 동향)',name:'적응형(adaptive) NK세포',st:[
+{t:'NKG2C·CD57 구성 (OMIP-039 참고)',m:[LIVE,'CD3','CD56','CD16','NKG2C','CD57','NKG2A'],p:'CMV 감염자에서 늘어나는 NKG2C+CD57+ NK를 CD56dim NK 안에서 구분',c:'NKG2C 유전자 결손이 있는 사람은 NKG2C 없이 다른 적응형 NK가 생겨 이 기준으로 놓칠 수 있음'}]},
+{id:'hTu',g:'암세포',name:'고형암 종양세포',st:[
+{t:'CD45−EpCAM+ 구성',m:[LIVE,'CD45','EpCAM','CD31','PD-L1'],p:'면역세포(CD45+)·혈관내피(CD31+)를 빼고 상피성 종양세포(EpCAM+)를 봄. PD-L1 발현도 함께',c:'EpCAM은 비상피성 암이나 EMT를 겪은 세포에서 낮을 수 있음. 암종에 맞는 종양 마커를 직접 추가하세요'}]}],
+mouse:[
+{id:'mGr',g:'과립구',name:'과립구 전체 한 번에 (호중구·호산구·호염기구)',st:[
+{t:'과립구 3종 구성',m:[LIVE,'CD45','CD11b','Ly6G','Ly6C','Siglec-F','CD49b','FcεRIα'],p:'호중구(Ly6G+), 호산구(Siglec-F+), 호염기구(CD49b+FcεRIα+)를 한 튜브로',c:'염증 상황에서는 호염기구의 FcεRIα 발현이 크게 변할 수 있음'}]},
+{id:'mNeu',g:'과립구',name:'호중구 (성숙 단계·노화)',st:[
+{t:'성숙 단계 구성',m:[LIVE,'CD45','CD11b','Ly6G','Ly6C','CD117','CXCR2','CXCR4'],p:'preNeu(cKit중간 Ly6Glow CXCR2− CXCR4high), 미성숙(Ly6G중간 CXCR2− CXCR4low), 성숙(Ly6Ghigh CXCR2+ CXCR4−) 구분',c:'8채널 필요. 전구 단계는 골수·비장에서 주로 보임'},
+{t:'노화 구성',m:[LIVE,'CD45','CD11b','Ly6G','CD62L','CXCR4'],p:'혈액 Ly6G+ 중 CD62Llow CXCR4high 노화 호중구 구분',c:'노화 호중구 비율은 하루 중 시간에 따라 달라 채혈 시각을 맞춰야 함'}]},
+{id:'mEos',g:'과립구',name:'호산구 (상주·염증형)',st:[
+{t:'호산구 기본 구성',m:[LIVE,'CD45','CD11b','Ly6G','Siglec-F','CCR3'],p:'Ly6G− 중 Siglec-F+CCR3+로 호산구 확인',c:'폐에서는 폐포대식세포도 Siglec-F+라 CD11c로 함께 구분해야 함'},
+{t:'상주·염증형 구성 (Mesnil 2016)',m:[LIVE,'CD45','CD11b','CD11c','Siglec-F','CD62L','CD101'],p:'Siglec-F중간 CD62L+ CD101low 상주형과 Siglec-Fhigh CD62L− CD101high 염증형 구분',c:'원 논문은 폐 집먼지진드기 알레르기 모델 기준이라 다른 장기·모델에서는 확인 필요'}]},
+{id:'mBaso',g:'과립구',name:'호염기구',st:[
+{t:'CD49b·FcεRIα·CD200R3 구성',m:[LIVE,'CD45','CD3e','CD19','CD49b','FcεRIα','CD200R3','CD117'],p:'CD3e−CD19− 중 CD49b+FcεRIα+CD200R3+CD117−로 호염기구 확인',c:'염증 상황에서는 FcεRIα·CD200R3 발현이 크게 변해 놓칠 수 있음'}]},
+{id:'mMast',g:'과립구',name:'비만세포',st:[
+{t:'CD117·FcεRIα 구성',m:[LIVE,'CD45','CD117','FcεRIα','CD49b'],p:'비만세포(CD117+FcεRIα+)와 호염기구(CD117−CD49b+FcεRIα+) 구분',c:'조직에서 수가 적음'}]},
+{id:'mLung',g:'단핵구·대식세포·DC',name:'폐 골수계 (대식세포·호산구·호중구·단핵구)',st:[
+{t:'폐 골수계 확장 구성',m:[LIVE,'CD45','Ly6G','Siglec-F','CD11c','CD64','CD11b','Ly6C','MHCII'],p:'폐포대식세포(Siglec-F+CD11c+), 호산구(Siglec-F+CD11c−), 호중구(Ly6G+), 간질 대식세포·단핵구(CD64·CD11b·Ly6C)를 한 번에',c:'9채널 필요. 폐포대식세포는 자가형광이 강해 미염색·FMO 대조군이 필수'},
+{t:'폐 골수계 최소 구성',m:[LIVE,'CD45','Ly6G','Siglec-F','CD11c','CD11b'],p:'6채널로 폐포대식세포, 호산구, 호중구 구분',c:'간질 대식세포와 단핵구는 구분하기 어려움'}]},
+{id:'mMac',g:'단핵구·대식세포·DC',name:'대식세포·단핵구 (조직 일반)',st:[
+{t:'F4/80·CD64 구성',m:[LIVE,'CD45','CD11b','F4/80','CD64','Ly6C','MHCII'],p:'대식세포(F4/80+CD64+)와 Ly6Chigh·low 단핵구 구분',c:'조직마다 대식세포 표현형이 달라 조직별 참고 문헌 확인 필요'}]},
+{id:'mDC',g:'단핵구·대식세포·DC',name:'수지상세포 전체 (cDC1·cDC2 한 번에)',st:[
+{t:'XCR1·CD172a 구성',m:[LIVE,'CD45','CD11c','MHCII','XCR1','CD172a','CD64'],p:'CD64−로 대식세포를 빼고 cDC1(XCR1+)과 cDC2(CD172a+) 구분',c:'pDC는 별도 마커가 필요'}]},
+{id:'mMDSC',g:'단핵구·대식세포·DC',name:'MDSC (골수유래 억제세포)',st:[
+{t:'Bronte 2016 권고 구성',m:[LIVE,'CD45','CD11b','Ly6G','Ly6C'],p:'PMN-MDSC(CD11b+Ly6G+Ly6Clow), M-MDSC(CD11b+Ly6G−Ly6Chigh) 구분',c:'표지만으로는 호중구·단핵구와 구분되지 않아 억제 기능 검증이 필요'}]},
+{id:'mCTL',g:'림프구',name:'세포독성 T세포 (CTL)',st:[
+{t:'SLEC·MPEC 구성',m:[LIVE,'CD45','CD3e','CD8a','CD44','KLRG1','CD127'],p:'감염·면역 후 CD44+ CD8 중 KLRG1high CD127low 단명 효과세포(SLEC)와 KLRG1low CD127high 기억 전구(MPEC) 구분',c:'세포독성 분자는 직접 보지 않음'},
+{t:'세포독성 기능 구성',m:[LIVE,'CD45','CD3e','CD8a','CD44','Granzyme B','CD107a','IFN-γ'],p:'granzyme B와 자극 후 탈과립(CD107a)·IFN-γ로 기능 확인',c:'자극과 골지 차단제가 필요하고, CD107a 항체는 자극 중에 넣어야 함'},
+{t:'최소 CD8 T세포 구성',m:[LIVE,'CD45','CD3e','CD8a'],p:'4채널로 CD8 T세포 전체를 잡아 T세포 등 다른 아형과 한 Group으로 묶기 쉬움',c:'naive부터 효과·기억 세포까지 모든 CD8 T가 들어가고, SLEC·MPEC이나 세포독성 기능은 구분하지 못함'}]},
+{id:'mT',g:'림프구',name:'T세포 전체 (CD4·CD8, naive·memory 한 번에)',st:[
+{t:'CD44·CD62L 분화 구성',m:[LIVE,'CD45','CD3e','CD4','CD8a','CD44','CD62L'],p:'naive(CD44low CD62L+), central memory(CD44high CD62L+), effector·effector memory(CD44high CD62L−) 구분',c:'7채널 필요'},
+{t:'최소 T세포 구성',m:[LIVE,'CD45','CD3e','CD4','CD8a'],p:'5채널로 가능',c:'분화 상태는 구분하지 못함'}]},
+{id:'mTreg',g:'림프구',name:'조절 T세포(Treg)',st:[
+{t:'Foxp3 세포내 염색',m:[LIVE,'CD45','CD3e','CD4','CD25','Foxp3'],p:'Foxp3로 Treg를 확인',c:'고정·투과가 필요해 세포를 살려 쓸 수 없음'}]},
+{id:'mGD',g:'림프구',name:'γδ T세포',st:[
+{t:'TCRγδ 구성',m:[LIVE,'CD45','CD3e','TCRγδ'],p:'4채널로 γδ T 확인',c:'아형(IL-17·IFN-γ 생산) 구분은 사이토카인 염색이 필요'}]},
+{id:'mILC2',g:'림프구',name:'ILC2 (선천 림프구 2형)',st:[
+{t:'Lin−CD127+ ILC2 구성',m:[LIVE,'CD45','Lin (마우스)','CD127','CD90.2','KLRG1','GATA3'],p:'Lin−CD127+CD90.2+ 안에서 KLRG1·GATA3로 ILC2 확인',c:'GATA3는 핵 내 염색이라 고정·투과 필요'}]},
+{id:'mNK',g:'림프구',name:'NK세포',st:[
+{t:'NK1.1 + NKp46 구성',m:[LIVE,'CD45','CD3e','NK1.1','NKp46'],p:'CD3−NK1.1+NKp46+로 NK 확인',c:'NK1.1은 C57BL/6 같은 일부 계통에만 있고 BALB/c 등에는 없어, 계통에 따라 NKp46을 기준으로 써야 함'}]},
+{id:'mB',g:'림프구',name:'B세포·형질세포',st:[
+{t:'기본 B세포 구성',m:[LIVE,'CD45','CD19','B220'],p:'4채널로 간단히 확인',c:'B세포 아형을 나누려면 마커를 더 넣어야 함'},
+{t:'형질세포 포함 구성',m:[LIVE,'CD45','CD19','B220','CD138'],p:'형질세포(CD138high, B220 감소)까지 확인',c:'형질세포는 CD19·B220이 줄어 B세포 gate에서 빠질 수 있음'}]},
+{id:'mTex',g:'림프구 (최근 연구 동향)',name:'탈진 T세포 (전구·말기)',st:[
+{t:'Ly108·TIM-3 표면 구성',m:[LIVE,'CD45','CD3e','CD8a','CD44','PD-1','Ly108 (SLAMF6)','TIM-3'],p:'PD-1+ 중 Ly108+TIM-3− 전구 탈진과 Ly108−TIM-3+ 말기 탈진을 살아 있는 채로 구분',c:'항원 특이 세포(tetramer·TCR 형질전환)와 함께 보면 더 정확함'},
+{t:'TCF1 핵 내 염색 구성',m:[LIVE,'CD45','CD3e','CD8a','PD-1','TIM-3','TCF1'],p:'TCF1로 전구 탈진을 직접 확인',c:'고정·투과가 필요해 분리·배양에는 쓸 수 없음'}]},
+{id:'mTRM',g:'림프구 (최근 연구 동향)',name:'조직상주 기억 T세포(TRM)',st:[
+{t:'혈관 내 표지 + CD69·CD103 구성',m:[LIVE,'CD45 (혈관 내 i.v. 표지)','CD45','CD3e','CD8a','CD44','CD69','CD103'],p:'혈관 안 세포(i.v. 표지 양성)를 빼고 조직 실질의 CD44+CD69+(CD103+) 세포를 봄',c:'혈관 내 표지만으로 영구 상주를 증명할 수는 없고, 장기에 따라 CD103이 없는 TRM도 있음'}]},
+{id:'mTfh',g:'림프구 (최근 연구 동향)',name:'Tfh세포',st:[
+{t:'CXCR5·PD-1 구성',m:[LIVE,'CD45','CD3e','CD4','CD44','CXCR5','PD-1'],p:'CD4+CD44+ 중 CXCR5high PD-1high 배중심 Tfh 구분',c:'CXCR5는 발현이 낮아 밝은 색소와 FMO가 필요'}]},
+{id:'mABC',g:'림프구 (최근 연구 동향)',name:'나이 관련 B세포(ABC)',st:[
+{t:'CD21/35−CD23− CD11c+ 구성',m:[LIVE,'CD45','CD19','CD21/35','CD23','CD11c','T-bet'],p:'CD19+CD21/35−CD23− 중 CD11c+T-bet+ ABC 확인',c:'T-bet은 핵 내 염색. 나이 든 마우스나 자가면역 모델에서 주로 늘어남'}]},
+{id:'mTu',g:'암세포',name:'고형암 종양세포',st:[
+{t:'CD45−EpCAM+ 구성',m:[LIVE,'CD45','EpCAM','CD31','PD-L1'],p:'면역세포·혈관내피를 빼고 상피성 종양세포와 PD-L1 발현을 봄',c:'EpCAM은 비상피성 종양(흑색종·육종 등)에서는 낮을 수 있음. 종양 마커나 형광 단백질을 직접 추가하세요'}]}],
+rat:[
+{id:'rNeu',g:'과립구·골수계',name:'호중구',st:[
+{t:'His48·CD43 구성 (Barnett 2016)',m:[LIVE,'CD45','CD3','His48 (과립구)','CD43','CD11b/c'],p:'CD3− 중 His48high이면서 과립도(SSC)가 높은 세포를 호중구로, CD43과 과립도로 단핵구와 구분',c:'His48은 단핵구 일부에도 붙어 His48만으로 gate하면 단핵구가 섞임'},
+{t:'RP-1 구성',m:[LIVE,'CD45','RP-1 (호중구)','CD11b/c'],p:'래트 호중구를 RP-1 항원으로 확인',c:'RP-1 색소 결합 제품이 적어 2차 항체 염색이 필요할 수 있음'}]},
+{id:'rMono',g:'과립구·골수계',name:'단핵구 (CD43hi·CD43lo)',st:[
+{t:'CD43·His48 단핵구 구성 (Barnett 2016)',m:[LIVE,'CD45','CD3','CD45R (B220)','His48 (과립구)','CD43','CD4','CD172a'],p:'T·B를 뺀 뒤 CD43lo His48hi 단핵구와 CD43hi His48int-lo(CD4+) 단핵구를 나눔. 두 아형 모두 CD172a+',c:'8채널 필요. 단핵구 대부분이 CD161에도 양성이라 NK gate(CD161)와 겹치니 CD43·His48로 먼저 분리'}]},
+{id:'rMy',g:'과립구·골수계',name:'대식세포 (조직·폐포)',st:[
+{t:'폐 대식세포 CD11b·CD43 구성',m:[LIVE,'CD45','CD11b/c','CD43','CD163'],p:'폐에서 상주 폐포대식세포(CD11b−CD43−), 유입된 미성숙(CD11b+CD43+)·성숙(CD11b+CD43−) 대식세포를 나눔',c:'폐포대식세포는 자가형광이 강해 미염색 대조가 필수. 근거 논문은 독성물질 노출 래트 폐 자료'},
+{t:'His48·CD11b/c 골수계 구성',m:[LIVE,'CD45','His48 (과립구)','CD11b/c','MHCII (RT1B)','CD163'],p:'과립구(His48high)와 단핵구·대식세포(CD11b/c+), 항원제시세포(MHCII+) 구분',c:'래트는 마우스보다 클론 선택지가 적어 색소 조합이 제한됨'},
+{t:'CD68 세포내 포함 구성',m:[LIVE,'CD45','CD11b/c','CD68','CD163'],p:'대식세포를 CD68(ED1)로 확인',c:'CD68은 주로 세포 안에 있어 고정·투과 필요'}]},
+{id:'rDC',g:'단핵구·대식세포·DC',name:'수지상세포 (cDC1·cDC2)',st:[
+{t:'CD103(OX62)·CD172a 구성',m:[LIVE,'CD45','CD3','CD45R (B220)','MHCII (RT1B)','CD103 (OX62)','CD172a','CD4'],p:'T·B를 뺀 MHCII+ 중 CD103(OX62)+에서 CD172a− cDC1과 CD172a+ cDC2(CD4+)를 나눔',c:'8채널 필요. 비장·흉선에는 CD103−CD172a+ cDC2도 있다는 보고가 있어(2024 프리프린트) CD103만으로 gate하면 일부를 놓칠 수 있음. OX62는 γδ T에도 붙어 CD3 제외 필요'}]},
+{id:'rT',g:'림프구',name:'T세포 (CD4·CD8)',st:[
+{t:'기본 T세포 구성',m:[LIVE,'CD45','CD3','CD4','CD8a'],p:'5채널로 CD4·CD8 T세포',c:'CD8a는 NK세포, CD4는 단핵구에도 있어 CD3로 먼저 gate'},
+{t:'CD45RC naive·기억 구성',m:[LIVE,'CD45','CD3','CD4','CD8a','CD45RC'],p:'CD4 T에서 CD45RC(OX-22) high는 naive, low는 기억·활성 세포로 봄',c:'기억 CD4 T 일부는 CD45RC를 다시 발현해 high 쪽에 섞일 수 있음. 사람·마우스와 달리 CD45RC 기준은 CD4 T에 주로 씀'}]},
+{id:'rTreg',g:'림프구',name:'조절 T세포(Treg)',st:[
+{t:'Foxp3 세포내 염색',m:[LIVE,'CD45','CD3','CD4','CD25','Foxp3'],p:'CD4+CD25+Foxp3+로 Treg 확인',c:'고정·투과 필요. Foxp3 항체의 래트 반응성을 제품에서 확인'}]},
+{id:'rGD',g:'림프구',name:'γδ T세포',st:[
+{t:'TCRγδ 구성',m:[LIVE,'CD45','CD3','TCRγδ'],p:'4채널로 γδ T 확인',c:'래트용 판매 색소가 적을 수 있음'}]},
+{id:'rNK',g:'림프구',name:'NK세포',st:[
+{t:'CD161a 구성',m:[LIVE,'CD45','CD3','CD161a','CD8a'],p:'CD3−CD161a+로 NK 확인, CD8a로 보조',c:'CD161a는 일부 T세포에도 있어 CD3 음성 gate가 필요'},
+{t:'9색 혈액 패널 방식 (Barnett 2016)',m:[LIVE,'CD45','CD3','CD43','His48 (과립구)','CD161 (3.2.3)'],p:'CD3− 중 CD43·His48로 단핵구·호중구를 먼저 빼고 남은 CD161+를 NK로',c:'단핵구 대부분이 CD161+라 단핵구를 빼지 않으면 NK가 과대평가됨'}]},
+{id:'rB',g:'림프구',name:'B세포',st:[
+{t:'OX-33 B세포 구성',m:[LIVE,'CD45','CD3','CD45RA (B세포)'],p:'래트 B세포만 표지하는 OX-33 사용',c:'제조사가 양성·음성 분리가 늘 깨끗하지는 않다고 안내함'},
+{t:'CD45R(B220) 구성 (Barnett 2016)',m:[LIVE,'CD45','CD3','CD45R (B220)'],p:'CD3−CD45R(HIS24)+로 B세포',c:'CD45R은 B세포 외 일부 세포에도 있을 수 있어 CD3 제외 후 확인'}]},
+{id:'rTu',g:'암세포',name:'고형암 종양세포',st:[
+{t:'CD45−CD31− 제외 구성',m:[LIVE,'CD45','CD31'],p:'면역세포와 혈관내피를 빼고 남은 세포에서 종양세포를 봄',c:'래트 종양 마커는 암종마다 달라 직접 추가해야 함'}]}]};
+/* 아형별 전략의 대표 gating 순서. FSC/SSC·단일세포 gate 다음부터 */
+const GS={
+hT:['Live → CD3+ → CD4+ / CD8+ → 각각 CCR7·CD45RA로 naive(CCR7+CD45RA+) · CM(CCR7+CD45RA−) · EM(CCR7−CD45RA−) · TEMRA(CCR7−CD45RA+) → CD38·HLA-DR로 활성화','Live → CD3+ → CD4+ / CD8+'],
+hTreg:['Live → CD3+ → CD4+ → CD25high CD127low → CCR4·CD45RO·HLA-DR로 Treg 아형','Live → CD3+ → CD4+ → CD25+ CD127low → Foxp3+'],
+hTh:['Live → CD3+ → CD4+ → CXCR3+CCR6− Th1 · CXCR3−CCR6− Th2 · CXCR3−CCR6+ Th17 → CD38·HLA-DR로 활성화'],
+hB:['Live → CD3− CD19+ → IgD+CD27− naive · CD27+ memory → CD24high CD38high transitional · CD27high CD38high plasmablast','Live → CD19+ → IgD+CD27− naive · CD27+ memory'],
+hNK:['Live → CD3− CD14− → CD56bright CD16−/low · CD56dim CD16+','Live → CD3− CD14− → NKp46+ → CD56bright · CD56dim → CD56dim 중 NKG2A·CD57로 성숙 단계'],
+hM:['Live → Lin− → HLA-DR+ 중 CD14·CD16으로 단핵구 아형, CD14−CD16− 중 CD11c+ mDC · CD123+ pDC → HLA-DR− 중 CD56·CD16으로 NK','Live → CD45+ → HLA-DR+ → CD14++CD16− classical · CD14++CD16+ intermediate · CD14+CD16++ non-classical'],
+mT:['Live → CD45+ → CD3e+ → CD4+ / CD8a+ → CD44low CD62L+ naive · CD44high CD62L+ CM · CD44high CD62L− effector·EM','Live → CD45+ → CD3e+ → CD4+ / CD8a+'],
+mTreg:['Live → CD45+ → CD3e+ → CD4+ → CD25+ Foxp3+'],
+mB:['Live → CD45+ → CD19+ B220+'],
+mLung:['Live → CD45+ → Ly6G+ 호중구 → Ly6G− 중 Siglec-F+CD11c+ 폐포대식세포 · Siglec-F+CD11c− 호산구 → 나머지에서 CD64+ 간질 대식세포, CD11b+Ly6C+ 단핵구, CD11c+MHCII+ DC','Live → CD45+ → Ly6G+ 호중구 → Ly6G− 중 Siglec-F+CD11c+ 폐포대식세포 · Siglec-F+CD11c− 호산구 → 나머지 CD11b+'],
+mNK:['Live → CD45+ → CD3e− → NK1.1+ NKp46+ (NK1.1 없는 계통은 NKp46+)']};
+
+Object.assign(GS,{
+hGr:['Live → CD45+ → CD11b+ → CD15+CD16+ 호중구 · CD15+CD16−Siglec-8+ 호산구 → CD15−CD16− 중 CD123+HLA-DR−FcεRIα+ 호염기구','Live → CD45+ → CD66b+CD16+ 호중구 · CD66b+CD16− 호산구 → CD66b− 중 CD123+HLA-DR− 호염기구'],
+hMast:['Live → CD45+ → CD203c+ → CD117+ 비만세포 · CD117− 호염기구 (FcεRIα로 확인)'],
+hMDSC:['Live → Lin− → CD11b+CD33+ → CD14+HLA-DRlow/− M-MDSC · CD14−CD15+ PMN-MDSC → Lin−HLA-DR−CD33+ early-MDSC'],
+hUT:['Live → CD3+ → TCRγδ+ γδ T → TCRγδ− 중 TCR Vα7.2+CD161high MAIT'],
+hILC:['Live → CD45+ → Lin− → CD127+ → CRTH2+ ILC2 · CRTH2−CD117+ ILC3 · CRTH2−CD117− ILC1'],
+hPC:['Live → CD19+ 또는 CD19low → CD27high CD38high 형질모세포 → CD138+ 형질세포'],
+hTu:['Live → CD45− → CD31− → EpCAM+ 종양세포 → PD-L1 발현'],
+mGr:['Live → CD45+ → CD11b+ → Ly6G+ 호중구 → Ly6G− 중 Siglec-F+ 호산구 → CD49b+FcεRIα+ 호염기구'],
+mMast:['Live → CD45+ → FcεRIα+ → CD117+ 비만세포 · CD117−CD49b+ 호염기구'],
+mMac:['Live → CD45+ → CD11b+ → F4/80+CD64+ 대식세포 → 나머지에서 Ly6Chigh · Ly6Clow 단핵구'],
+mDC:['Live → CD45+ → CD64− → CD11c+MHCII+ → XCR1+ cDC1 · CD172a+ cDC2'],
+mMDSC:['Live → CD45+ → CD11b+ → Ly6G+Ly6Clow PMN-MDSC · Ly6G−Ly6Chigh M-MDSC'],
+mGD:['Live → CD45+ → CD3e+ → TCRγδ+'],
+mILC2:['Live → CD45+ → Lin− → CD127+CD90.2+ → KLRG1+ GATA3+ ILC2'],
+mB:['Live → CD45+ → CD19+ B220+','Live → CD45+ → CD19+B220+ B세포 · CD138high(B220 감소) 형질세포'],
+mTu:['Live → CD45− → CD31− → EpCAM+ 종양세포 → PD-L1 발현'],
+rMy:['Live → CD45+ → CD11b− CD43− 상주 폐포대식세포 · CD11b+ CD43+ 미성숙 · CD11b+ CD43− 성숙 유입 대식세포','Live → CD45+ → His48high 과립구 제외 → CD11b/c+ → MHCII·CD163로 세분','Live → CD45+ → CD11b/c+ → 고정·투과 후 CD68+ 대식세포 → CD163'],
+rNeu:['Live → CD45+ → CD3− → His48high SSChigh (CD43으로 단핵구 제외)','Live → CD45+ → RP-1+'],rMono:['Live → CD45+ → CD3− CD45R− → His48·CD43 → CD43lo His48hi · CD43hi His48int-lo (CD4+)'],rDC:['Live → CD45+ → CD3− CD45R− → MHCII+ → CD103(OX62)+ → CD172a− cDC1 · CD172a+ cDC2'],
+rT:['Live → CD45+ → CD3+ → CD4+ / CD8a+'],
+rTreg:['Live → CD45+ → CD3+ → CD4+ → CD25+ Foxp3+'],
+rGD:['Live → CD45+ → CD3+ → TCRγδ+'],
+rNK:['Live → CD45+ → CD3− → CD161a+ (CD8a로 보조)'],
+rB:['Live → CD45+ → CD3− → CD45RA(OX-33)+'],
+rTu:['Live → CD45− → CD31− → 남은 세포에서 종양 마커로 확인']});
+Object.assign(GS,{
+hTex:['Live → CD3+ → CD8+ → CD45RA− → PD-1+ → TCF1+TIM-3− 전구 탈진 · TCF1−TIM-3+ 말기 탈진','Live → CD3+ → CD8+ → CD45RA− → PD-1중간 CXCR5+TIM-3− 전구 · PD-1high TIM-3+ 말기'],
+hTRM:['Live → CD45+ → CD3+ → CD4+ / CD8+ → CD45RA− → CD69+ 상주 → CD103·CD49a로 세분'],
+hTfh:['Live → CD3+ → CD4+ → CD45RA− → PD-1high CXCR5+ Tfh · PD-1high CXCR5− Tph'],
+hAtB:['Live → CD19+ → IgD−CD27− DN → CXCR5−CD11c+ DN2 · CD21low CD11c+ 비전형','Live → CD19+ → CD21low → CD11c+ T-bet+ ABC'],
+hANK:['Live → CD3− → CD56dim CD16+ → NKG2C+ CD57+ (NKG2A−) 적응형 NK'],
+mTex:['Live → CD45+ → CD3e+ → CD8a+ → CD44+PD-1+ → Ly108+TIM-3− 전구 · Ly108−TIM-3+ 말기','Live → CD45+ → CD3e+ → CD8a+ → PD-1+ → TCF1+ 전구 · TCF1−TIM-3+ 말기'],
+mTRM:['Live → 혈관 내 CD45(i.v.)− → 조직 CD45+ → CD3e+ → CD8a+ → CD44+ → CD69+ → CD103+/−'],
+mTfh:['Live → CD45+ → CD3e+ → CD4+ → CD44+ → CXCR5high PD-1high'],
+mABC:['Live → CD45+ → CD19+ → CD21/35−CD23− → CD11c+ T-bet+']});
+Object.assign(GS,{
+hNeu:['Live → CD45+ → CD11b+ → CD15+CD66b+ → CD16high CD10+ 성숙 · CD16int CD10− 미성숙 → CD101− CD49d중간 preNeu','Live → CD45+ → CD15+CD16+ → CXCR4high CD62Llow 노화 · CD62Llow CXCR4low 활성','Live (PBMC 층) → CD45+ → CD15high CD14low LDN → CD10·CD16으로 성숙도'],
+hEos:['Live → CD45+ → CD11b+ → CD16− → Siglec-8+ CCR3+','Live → CD45+ → CD16− Siglec-8+ → CD62L+ CD123low 상주형 · CD62Llow CD123high 염증형'],
+hBaso:['Live → CD45+ → CD3− → CD123+ HLA-DR− → CD203c+ FcεRIα+ CCR3+','Live → CD3− → CD203c+ → (CD123+HLA-DR−) → CD63+ 활성 비율'],
+mNeu:['Live → CD45+ → CD11b+ → CD117중간 Ly6Glow CXCR4high preNeu · Ly6G중간 CXCR2− 미성숙 · Ly6Ghigh CXCR2+ 성숙','Live → CD45+ → CD11b+ Ly6G+ → CD62Llow CXCR4high 노화'],
+mEos:['Live → CD45+ → CD11b+ → Ly6G− → Siglec-F+ CCR3+','Live → CD45+ → CD11c− Siglec-F+ → Siglec-F중간 CD62L+ CD101low 상주형 · Siglec-Fhigh CD62L− CD101high 염증형'],
+mBaso:['Live → CD45+ → CD3e−CD19− → CD49b+ FcεRIα+ → CD200R3+ CD117−'],
+hCTL:['Live → CD3+ → CD8+ → CCR7·CD45RA로 분화 단계 → CD27−CD28− → CD57+ KLRG1+ 말단 효과세포','Live → CD3+ → CD8+ → CCR7·CD45RA → Granzyme B+ Perforin+','Live → CD3+ → CD8+ → (자극 후) CD107a+ → IFN-γ+ / TNF+','Live → CD45+ → CD3+ → CD8+'],
+mCTL:['Live → CD45+ → CD3e+ → CD8a+ → CD44+ → KLRG1high CD127low SLEC · KLRG1low CD127high MPEC','Live → CD45+ → CD3e+ → CD8a+ → CD44+ → Granzyme B+ → (자극 후) CD107a+ IFN-γ+','Live → CD45+ → CD3e+ → CD8a+']});
+
+
+
+/* 아형 영문명: 화면에는 '한글 · English'로 표시 */
+const EN={hGr:'Granulocytes (neutrophil·eosinophil·basophil)',hNeu:'Neutrophil',hEos:'Eosinophil',hBaso:'Basophil',hMast:'Mast cell',
+hM:'Monocyte (classical·intermediate·non-classical)',hNK:'NK cell (CD56bright·CD56dim)',hDC:'Dendritic cell (cDC1·cDC2·pDC)',hMDSC:'Myeloid-derived suppressor cell',hCTL:'Cytotoxic T lymphocyte',hT:'T cell',hTreg:'Regulatory T cell',
+hTh:'T helper 1·2·17 cell',hUT:'γδ T cell·MAIT cell',hILC:'Innate lymphoid cell',hB:'B cell',hPC:'Plasma cell·Plasmablast',
+hTex:'Exhausted T cell (progenitor·terminal)',hTRM:'Tissue-resident memory T cell',hTfh:'Circulating T follicular helper·T peripheral helper',
+hAtB:'Atypical B cell (age-associated·DN2)',hANK:'Adaptive NK cell',hTu:'Solid tumor cell',
+mGr:'Granulocytes (neutrophil·eosinophil·basophil)',mNeu:'Neutrophil',mEos:'Eosinophil',mBaso:'Basophil',mMast:'Mast cell',
+mLung:'Lung myeloid cells (macrophage·eosinophil·neutrophil·monocyte)',mMac:'Macrophage·Monocyte',mDC:'Dendritic cell (cDC1·cDC2)',
+mMDSC:'Myeloid-derived suppressor cell',mCTL:'Cytotoxic T lymphocyte',mT:'T cell',mTreg:'Regulatory T cell',mGD:'γδ T cell',
+mILC2:'Group 2 innate lymphoid cell',mNK:'NK cell',mB:'B cell·Plasma cell',mTex:'Exhausted T cell (progenitor·terminal)',
+mTRM:'Tissue-resident memory T cell',mTfh:'T follicular helper cell',mABC:'Age-associated B cell',mTu:'Solid tumor cell',
+rMy:'Macrophage (tissue·alveolar)',rNeu:'Neutrophil',rMono:'Monocyte (CD43hi·CD43lo)',rDC:'Dendritic cell (cDC1·cDC2)',rT:'T cell',rTreg:'Regulatory T cell',rGD:'γδ T cell',rNK:'NK cell',rB:'B cell',rTu:'Solid tumor cell'};
+Object.values(SUB).forEach(l=>l.forEach(x=>{if(EN[x.id]&&!x.name.includes(EN[x.id]))x.name+=' · '+EN[x.id]}));
+const PRE=[['1개',[488]],['2개',[488,640]],['3개',[405,488,640]],['4개',[405,488,561,640]],['5개',[355,405,488,561,640]]];
+const DEFCH={355:2,405:4,488:2,561:4,640:3};
+const CH=[
+{k:'buv395',d:['BUV395'],l:355},{k:'buv737',d:['BUV737'],l:355},
+{k:'bv421',d:['BV421','Pacific Blue'],l:405},{k:'bv510',d:['BV510'],l:405},{k:'bv605',d:['BV605'],l:405},{k:'bv650',d:['BV650'],l:405},{k:'bv711',d:['BV711'],l:405},{k:'bv786',d:['BV786'],l:405},
+{k:'fitc',d:['FITC','BB515','Alexa Fluor 488'],l:488},{k:'percp',d:['PerCP-Cy5.5','PerCP'],l:488},
+{k:'pe',d:['PE'],l:561,a:488},{k:'pecf594',d:['PE-CF594'],l:561,a:488},{k:'pecy5',d:['PE-Cy5'],l:561,a:488},{k:'pecy7',d:['PE-Cy7'],l:561,a:488},
+{k:'apc',d:['APC','Alexa Fluor 647'],l:640},{k:'r700',d:['APC-R700','Alexa Fluor 700'],l:640},{k:'apccy7',d:['APC-Cy7','APC-H7'],l:640}];
+
+/* 대중적 장비의 표준 구성 (시설 공개 자료 기준). 장비마다 옵션이 달라 실제 사양서와 맞춰야 함 */
+const INS=[
+{geo:'sep',gsrc:'https://ladydavis.ca/wp-content/uploads/2023/02/FACSCantoTechSpec.pdf',n:'BD FACSCanto II (3레이저 8색, 4-2-2)',lz:[405,488,633],on:['bv421','bv510','fitc','pe','percp','pecy7','apc','apccy7'],src:'https://micr.med.wayne.edu/bdfacscanto'},
+{geo:'?',gsrc:'',n:'BD FACSLyric (3레이저 12색)',lz:[405,488,640],on:['bv421','bv510','bv605','bv711','bv786','fitc','pe','percp','pecy7','apc','r700','apccy7'],src:'https://www.bdbiosciences.com/en-us/products/instruments/flow-cytometers/research-cell-analyzers/bd-facslyric'},
+{geo:'sep',gsrc:'https://dev2-gl.bdbiosciences.com/content/dam/bdb/marketing-documents/BD-FACSCelesta-TS.pdf',n:'BD FACSCelesta (BVR 3레이저)',lz:[405,488,640],on:['bv421','bv510','bv605','bv650','bv786','fitc','pe','percp','apc','r700','apccy7'],src:'https://dev2-gl.bdbiosciences.com/content/dam/bdb/marketing-documents/BD-FACSCelesta-BVR-Laser-Config.pdf',note:'FITC(BB515) 채널은 BD 구성표 그림 기준으로 넣었어요.'},
+{geo:'col',gsrc:'https://www.urmc.rochester.edu/research/flow-core/instruments/other/accuri',n:'BD Accuri C6 (2레이저 4색)',lz:[488,640],on:['fitc','pe','percp','apc'],src:'https://www.genzentrum.uni-muenchen.de/technologies/facs1/training-protocols/bd-biosciences-fluorochrome.pdf',note:'FL3(670LP)는 PerCP·PerCP-Cy5.5·PE-Cy7을 같은 채널로 읽어요.'},
+{geo:'sep',gsrc:'https://nano.tbzmed.ac.ir/Uploads/User/40/Instruction,%20guidelines%20and%20protocols%20of%20facilities/facscalibur_brochure.pdf',n:'BD FACSCalibur (2레이저 4색)',lz:[488,635],on:['fitc','pe','percp','apc'],src:'https://www.genzentrum.uni-muenchen.de/technologies/facs1/training-protocols/bd-biosciences-fluorochrome.pdf',note:'FL3는 PerCP·PE-Cy5·7-AAD 등을 같은 채널로 읽어요.'},
+{geo:'sep',gsrc:'https://labplan.ie/content/uploads/2017/06/CytoFLEX-Technical-Specification.pdf',n:'Beckman CytoFLEX (2레이저 6색, V0-B4-R2)',lz:[488,638],on:['fitc','pe','percp','pecy7','apc','apccy7'],src:'https://www.mybeckman.vn/flow-cytometry/research-flow-cytometers/cytoflex/b53013',note:'채널 배치는 같은 CytoFLEX의 B4·R2 필터(525/40, 585/42, 690/50, 780/60 / 660/20, 780/60) 기준으로 넣었어요.'},
+{geo:'sep',gsrc:'https://labplan.ie/content/uploads/2017/06/CytoFLEX-Technical-Specification.pdf',n:'Beckman CytoFLEX (3레이저 8색, V2-B4-R2)',lz:[405,488,638],on:['bv421','bv510','fitc','pe','percp','pecy7','apc','apccy7'],src:'https://sites.rutgers.edu/flow-cytometry/wp-content/uploads/sites/1510/2025/11/CytoFLEXDetails.pdf'},
+{geo:'sep',gsrc:'https://labplan.ie/content/uploads/2017/06/CytoFLEX-Technical-Specification.pdf',n:'Beckman CytoFLEX (3레이저 13색, V5-B5-R3)',lz:[405,488,638],on:['bv421','bv510','bv605','bv650','bv786','fitc','pe','pecf594','percp','pecy7','apc','r700','apccy7'],src:'https://lifesciences.danaher.com/us/en/products/family/cytoflex-flow-cytometer',note:'13개 필터 목록을 레이저별로 나눈 것이라, 장비의 실제 배치와 한 번 맞춰 보세요.'},
+{geo:'sep',gsrc:'https://www.ucl.ac.uk/ich/core-scientific-facilities-centres/flow-cytometry/instruments/bd-facscalibur',n:'Beckman CytoFLEX S (4레이저 13색, V4-B2-Y4-R3)',lz:[405,488,561,638],on:['bv421','bv510','bv605','bv786','fitc','percp','pe','pecf594','pecy5','pecy7','apc','r700','apccy7'],src:'https://www.ucl.ac.uk/ich/core-scientific-facilities-centres/flow-cytometry/instruments/bd-facscalibur',note:'Y4 중 세 번째 채널(675/30 또는 710/50)은 PE-Cy5 대역으로 넣었어요.'},
+{geo:'sep',gsrc:'https://cumming.ucalgary.ca/sites/default/files/teams/96/CytoFLEX-LX-Specification-Sheet.pdf',n:'Beckman CytoFLEX LX (6레이저 21색, 근사)',lz:[355,405,488,561,638],on:['buv395','buv737','bv421','bv510','bv605','bv650','bv786','fitc','percp','pe','pecf594','pecy5','pecy7','apc','r700','apccy7'],src:'https://cumming.ucalgary.ca/sites/default/files/teams/96/CytoFLEX-LX-Specification-Sheet.pdf',note:'BUV496·BUV661·적외선(808 nm) 채널처럼 이 도구에 없는 채널은 빠져 있어요.'},
+{geo:'sep',gsrc:'https://admin.fluorofinder.com/cytometers/Navios%20EX',n:'Beckman Navios / Navios EX (3레이저 10색, B5-R3-V2)',lz:[405,488,638],on:['bv421','bv510','fitc','pe','pecf594','pecy5','pecy7','apc','r700','apccy7'],src:'https://admin.fluorofinder.com/cytometers/Navios%20EX',note:'PE 계열은 488 nm로 여기돼요. 695/30(PC5.5) 채널은 이 도구에 없는 대역이라 뺐어요.'},
+{geo:'sep',gsrc:'https://admin.fluorofinder.com/cytometers/Navios%20EX',n:'Beckman Navios EX (2레이저 6색, B5-R1)',lz:[488,638],on:['fitc','pe','pecf594','pecy5','pecy7','apc'],src:'https://www.beckman.com/flow-cytometry/clinical-flow-cytometers/navios-ex/b86735',note:'B5 채널 구성은 10색 모델과 같다고 보고 넣었어요.'},
+{geo:'sep',gsrc:'https://www.thermofisher.com/us/en/home/references/newsletters-and-journals/bioprobes-journal-of-cell-biology-applications/bioprobes-71/bioprobes-71-no-compensation-attune-cytometer.html',n:'Thermo Attune NxT (4레이저 14색, BRVY)',lz:[405,488,561,637],on:['bv421','bv510','bv605','bv711','fitc','percp','pe','pecf594','pecy5','pecy7','apc','r700','apccy7'],src:'https://cancer.wisc.edu/research/wp-content/uploads/2018/11/WIMR-Attune-110918.pdf',note:'BL2(590/40)는 이 도구에 맞는 채널이 없어 뺐어요. 시설 안내에 따르면 PerCP 단독은 Attune에서 잘 안 되고 PerCP 탠덤은 괜찮아요.'},
+{geo:'sep',gsrc:'https://www.thermofisher.com/us/en/home/references/newsletters-and-journals/bioprobes-journal-of-cell-biology-applications/bioprobes-71/bioprobes-71-no-compensation-attune-cytometer.html',n:'Thermo Attune NxT V6 (4레이저 14색, 보라 6채널)',lz:[405,488,561,637],on:['bv421','bv510','bv605','bv650','bv711','bv786','fitc','percp','pe','pecf594','pecy7','apc','r700','apccy7'],src:'https://www.med.unc.edu/flowcytometry/wp-content/uploads/sites/1450/2025/10/Attune-1-Voltage-09-25-25-revised.pdf'},
+{geo:'sep',gsrc:'https://app.fluorofinder.com/cytometers/MACSQuant%20Analyzer%2010',n:'Miltenyi MACSQuant Analyzer 10 (3레이저 8색)',lz:[405,488,635],on:['bv421','bv510','fitc','pe','percp','pecy7','apc','apccy7'],src:'https://health.uconn.edu/flow-cytometry/wp-content/uploads/sites/123/2017/04/MACSQuant.pdf'},
+{geo:'sep',gsrc:'https://www.timc.fr/medias/miltenyi_macsquant.pdf',n:'Miltenyi MACSQuant VYB (3레이저 8색)',lz:[405,488,561],on:['bv421','bv510','fitc','pe','pecf594','pecy5','pecy7'],src:'https://www.timc.fr/medias/miltenyi_macsquant.pdf',note:'B2(593–650 nm) 채널은 이 도구에 맞는 칸이 없어 뺐어요.'}];
+const LN={355:'자외선(UV)',405:'보라(violet)',488:'파랑(blue)',561:'노랑-초록(yellow-green)',640:'빨강(red)'};
+const fam=w=>w<380?355:w<450?405:w<520?488:w<600?561:640;
+const LV={low:'낮음',mid:'중간',high:'높음',var:'자극에 따라 변동',unk:'모름(미확인)'};
+const WANT={low:4,mid:3,high:1,var:3.5,unk:3};
+const LOC={s:'표면',b:'표면 + 세포질 내',c:'세포질 내',n:'핵 내'};
+const FR={low:0,var:1,unk:2,mid:3,high:4};
+/* 마커가 주로 표시하는 세포 (일반 면역학 지식 기준 요약) */
+const K={
+'CD45':'모든 백혈구 (적혈구·혈소판 제외)','CD3':'T세포 (TCR 복합체)','CD3e':'T세포 (TCR 복합체)','CD4':'도움 T세포 (사람은 단핵구에도 약하게)','CD8':'세포독성 T세포, 일부 NK','CD8a':'세포독성 T세포, 일부 NK',
+'CCR7':'naive·중심기억 T (림프절 귀소)','CD45RA':'naive T·TEMRA, B세포','CD45RO':'기억 T세포','CD38':'활성 T, 형질모세포, transitional B','HLA-DR':'항원제시세포(B·단핵구·DC), 활성 T',
+'CD25':'IL-2Rα: Treg, 활성 T','CD127':'IL-7Rα: naive·기억 T, ILC (Treg은 낮음)','CCR4':'Treg, Th2, 피부 귀소 T','Foxp3':'Treg 전사인자','CXCR3':'Th1, 활성 CD8 T','CCR6':'Th17, 기억 B',
+'CD19':'B세포 (형질세포에서 감소)','CD20':'성숙 B세포 (형질세포 음성)','CD24':'B세포(transitional 높음), 과립구','CD27':'naive·기억 T, 기억 B, 형질모세포(높음)','IgD':'naive B세포','CD138':'형질세포',
+'CD14':'고전 단핵구','CD16':'FcγRIII: NK, 비고전 단핵구, 호중구','CD56':'NK세포, 일부 T세포','CD11c':'수지상세포, 단핵구·대식세포 일부','CD123':'IL-3Rα: pDC, 호염기구','CD11b':'Mac-1: 단핵구·대식세포, 과립구, NK',
+'CD15':'과립구 (호중구·호산구)','CD66b':'사람 과립구','Siglec-8':'호산구 (호염기구·비만세포 일부)','CCR3':'호산구, 호염기구','FcεRIα':'IgE 수용체: 호염기구, 비만세포','CD203c':'호염기구·비만세포 (활성화 시 증가)',
+'CD117':'c-Kit: 비만세포, 조혈 전구세포','CD33':'골수계 (단핵구 높음, 과립구 낮음)','TCRγδ':'γδ T세포','TCR Vα7.2':'MAIT세포, 일부 일반 T','CD161':'NK, MAIT, 일부 Th17','CRTH2':'ILC2, Th2, 호산구·호염기구',
+'EpCAM':'상피세포, 상피성 암세포','CD31':'혈관내피세포 (혈소판·일부 백혈구)','PD-1':'활성·탈진 T, Tfh','TIM-3':'말기 탈진 T','TCF1':'naive·기억 T, 전구 탈진 T','CXCR5':'Tfh, B세포',
+'CD69':'초기 활성화 표지, 조직상주 T','CD103':'integrin αE: 조직상주 T, 일부 DC','CD49a':'integrin α1: 조직상주 T','CD21':'성숙 B세포 (비전형 B는 낮음)','T-bet':'Th1·CTL·ABC 전사인자',
+'NKG2C':'적응형 NK','CD57':'말단 분화 NK·CD8 T','NKG2A':'억제성 수용체: NK, 일부 CD8 T','CD10':'성숙 호중구, 전구·배중심 B','CD101':'호중구 성숙 단계 표지','CD49d':'integrin α4: 림프구·단핵구, 호중구 전구',
+'CD62L':'L-selectin: naive·중심기억 T, 호중구','CXCR4':'노화 호중구, 골수 귀소','CD63':'탈과립(활성화) 표지','CD28':'공동자극: naive T (말단 분화 시 소실)','KLRG1':'말단 분화 효과 T·NK, ILC2',
+'Granzyme B':'세포독성 과립: CTL, NK','Perforin':'세포독성 과립: CTL, NK','CD107a':'LAMP-1: 탈과립 표지','IFN-γ':'Th1·CTL·NK 사이토카인','TNF':'염증성 사이토카인','PD-L1':'종양·골수계·활성 세포',
+'CD44':'기억·활성 T (높음)','B220':'B세포, 일부 pDC·NK','Ly6G':'호중구','Siglec-F':'호산구, 폐포대식세포','CD64':'FcγRI: 대식세포, 단핵구','Ly6C':'단핵구 아형(염증성 높음), 기억 CD8 T',
+'MHCII':'항원제시세포(B·DC·대식세포)','CD206':'mannose receptor: 폐 대식세포(폐포 ++, 간질 +)','CD169':'Siglec-1: 폐포대식세포','CD141':'BDCA-3: 사람 cDC1 (활성화 DC·일부 단핵구에도)','CD1c':'BDCA-1: 사람 cDC2 (일부 B세포에도)','CD303':'BDCA-2: 사람 pDC','CLEC9A':'사람·마우스 cDC1','F4/80':'대식세포 (호산구 약하게)','XCR1':'cDC1','CD172a':'SIRPα: cDC2, 단핵구·대식세포','NK1.1':'NK, NKT (B6 등 일부 계통)','NKp46':'NK세포, 일부 ILC',
+'CD49b':'NK, 호염기구','CD90.2':'T세포, ILC (Thy1.2 계통)','GATA3':'Th2·ILC2 전사인자','Ly108 (SLAMF6)':'전구 탈진 T, naive T','CD45 (혈관 내 i.v. 표지)':'혈관 안 백혈구','CD21/35':'B세포 (변연부 B 높음)',
+'CD23':'여포 B세포','CXCR2':'성숙 호중구','CD200R3':'호염기구, 비만세포',
+'CD45RA (B세포)':'래트 B세포','CD161a':'NK세포, 일부 T','CD11b/c':'골수계 (대식세포·과립구·DC)','His48 (과립구)':'래트 과립구 (단핵구는 중간)','MHCII (RT1B)':'항원제시세포','CD68':'대식세포·단핵구 (세포 안)','CD163':'조직 상주 대식세포'};
+const kw=n=>K[n]||'';
+const GC=['#e63946','#f08c00','#2a9d8f','#8e44ad','#1d74d6','#d6336c','#5c940d','#795548'];
+const KEY='facs-wizard-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fb=n=>F.find(f=>f.n===n);
+let S,G={},hist=[];
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.sp||!SUB[S.sp])S={sp:'human',subs:['hT','hM'],lasers:[405,488,561,640],ch:{...DEFCH},pick:{},tubes:[],sig:'',tab:0,step:1};
+if(!S.on)S.on=CH.map(c=>c.k);
+if(!S.ctlMin){S.ctlMin=1;S.pick=S.pick||{};['hCTL','mCTL'].forEach(k=>{const s=SUB[S.sp].find(x=>x.id===k);if(s&&S.subs.includes(k))S.pick[k]=s.st.length-1})}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify(S));if(hist.length>30)hist.shift()};
+const pickL=b=>S.lasers.find(w=>fam(w)===b)||0;
+const eff=f=>pickL(f.l)||(f.a?pickL(f.a):0);
+const chF=c=>pickL(c.l)?c.l:(c.a&&pickL(c.a)?c.a:0);
+const FP=[['GFP · EGFP','fitc'],['YFP · Venus','fitc'],['tdTomato · DsRed · RFP','pe'],['mCherry','pecf594'],['BFP','bv421'],['CFP','bv510']];
+const fpk=()=>(S.fp||[]).map(n=>(FP.find(f=>f[0]===n)||[])[1]).filter(Boolean);
+const fpOf=k=>(S.fp||[]).filter(n=>(FP.find(f=>f[0]===n)||[])[1]===k);
+const isOn=k=>S.on.includes(k)&&!fpk().includes(k);
+const chOn=b=>CH.filter(c=>chF(c)===b&&isOn(c.k));
+const avail=()=>F.filter(f=>eff(f)&&CH.some(c=>chF(c)&&isOn(c.k)&&c.d.includes(f.n)));
+const fams=()=>[...new Set(S.lasers.map(fam))];
+const chOf=b=>chOn(b).length;
+const total=()=>fams().reduce((s,b)=>s+chOf(b),0);
+function chPairs(){const on=CH.filter(c=>chF(c)&&isOn(c.k)),out=[];
+for(let i=0;i<on.length;i++)for(let j=i+1;j<on.length;j++){const a=on[i],b=on[j],rs=[];let free=0;
+for(const x of a.d)for(const y of b.d){const r=clash(fb(x),fb(y));if(r)rs.push(r);else free=1}
+if(free||!rs.length)continue;const k=rs.every(r=>r.k==='hard')?'hard':'warn';out.push({a,b,k,m:rs.find(r=>r.k===k).m})}
+return out}
+function usable(){const hp=chPairs().filter(p=>p.k==='hard'),ns=[...new Set(hp.flatMap(p=>[p.a.k,p.b.k]))];
+if(!ns.length)return total();let best=0;
+for(let mk=0;mk<(1<<ns.length);mk++){const sel=ns.filter((_,i)=>mk>>i&1);if(sel.length<=best)continue;
+if(hp.some(p=>sel.includes(p.a.k)&&sel.includes(p.b.k)))continue;best=sel.length}
+return total()-(ns.length-best)}
+const subs=()=>SUB[S.sp].filter(s=>S.subs.includes(s.id));
+const strat=s=>s.st[S.pick[s.id]??0];
+const geo=()=>S.geo||'?';
+const GEOL={sep:'레이저가 서로 떨어진 지점을 비춤 (spatially separated)',col:'레이저가 한 점에 모임 (collinear)','?':'확인 못함'};
+function clash(a,b){
+for(const s of SP)if((s[0]===a.n&&s[1]===b.n)||(s[1]===a.n&&s[0]===b.n)){if(/collinear/.test(s[3])){const g=geo();if(g==='sep')continue;if(g==='col')return{k:'hard',m:'선택한 장비는 레이저가 한 점에 모이는(collinear) 구조라, 레이저가 달라도 발광이 겹치는 두 색소를 구분할 수 없음'};return{k:s[2],m:s[3]+' (장비의 레이저 배치를 모름: 2단계에서 장비를 고르거나 배치를 정하세요)'}}return{k:s[2],m:s[3]}}
+const la=eff(a),lb=eff(b);
+if(la&&fam(la)===fam(lb)){const d=Math.abs(a.em-b.em);
+if(d<=20)return{k:'hard',m:'같은 '+la+' nm 레이저, 발광 차이 '+d+' nm: 같은 검출기로 들어감'};
+if(d<=45)return{k:'warn',m:'같은 '+la+' nm 레이저, 발광 차이 '+d+' nm: 스필오버가 큼'}}
+return null}
+const isInt=n=>(S.ints||[]).some(x=>x.name===n);
+const meta=n=>{const im=(S.ints||[]).find(x=>x.name===n),b=M[S.sp][n];if(im)return [im.lv,b?b[1]:[],(b&&b[2])||'관심 마커 (직접 추가)',im.loc];return b||['unk',[]]};
+/* 아형 전략 마커 + 그 아형에 붙인 관심 마커 */
+const smk=s=>{const m=strat(s).m.slice();(S.ints||[]).forEach(x=>{if((!x.subs||!x.subs.length||x.subs.includes(s.id))&&!m.includes(x.name))m.push(x.name)});return m};
+const hostOf=m=>m.ind?m.host:(meta(m.name)[1][0]||[])[1]||'';
+/* 마커가 많이 겹치는 아형끼리 묶어 튜브 수를 최소로 */
+function pack(){
+const cap=usable(),tubes=[];
+const list=subs().map(s=>({s,m:smk(s)})).sort((a,b)=>b.m.length-a.m.length);
+for(const x of list){let best=null,bc=1e9;
+for(const t of tubes){const add=x.m.filter(n=>!t.set.has(n)).length;if(t.set.size+add<=cap&&add<bc){bc=add;best=t}}
+if(best){x.m.forEach(n=>best.set.add(n));best.names.push(x.s.name);best.ids.push(x.s.id)}else tubes.push({set:new Set(x.m),names:[x.s.name],ids:[x.s.id]})}
+let mg=1;while(mg){mg=0;
+for(let i=0;i<tubes.length&&!mg;i++)for(let j=i+1;j<tubes.length;j++){const u=new Set([...tubes[i].set,...tubes[j].set]);
+if(u.size<=cap){tubes[i].set=u;tubes[i].names.push(...tubes[j].names);tubes[i].ids.push(...tubes[j].ids);tubes.splice(j,1);mg=1;break}}}
+return tubes}
+/* 사용자가 정한 튜브 묶음(S.grp)이 있으면 그것을, 없으면 추천안 */
+function groups(){const rec=pack();if(!S.grp)return rec;
+const by={};subs().forEach(s=>{let k=S.grp[s.id];if(k==null)k=100+rec.findIndex(t=>t.ids.includes(s.id));
+const g=by[k]=by[k]||{set:new Set(),names:[],ids:[]};smk(s).forEach(n=>g.set.add(n));g.names.push(s.name);g.ids.push(s.id)});
+return Object.keys(by).sort((a,b)=>a-b).map(k=>by[k])}
+function buildTubes(){
+const tubes=groups();
+let id=1;
+const cap=usable();
+S.tubes=tubes.map((t,i)=>{const r=S.fit?trim(t,cap):{keep:[...t.set],drop:[]};return{name:'Group '+(i+1),about:t.names.join(' + ')+(r.drop.length?' · 채널에 맞춰 뺀 마커: '+r.drop.join(', '):''),markers:r.keep.map(n=>({id:id++,name:n,lv:meta(n)[0],loc:meta(n)[3]||'s',f:'',lock:0,ind:0,host:'마우스'}))}});
+S.tubes.forEach(assign);S.tab=0;S.sig=sig()}
+const sig=()=>'f'+JSON.stringify(S.fp||[])+'i'+JSON.stringify(S.ints||[])+'|'+(S.fit?'fit'+JSON.stringify([S.ex||{},S.keep||{}])+'|':'')+(S.grp?JSON.stringify(S.grp):'auto')+'|'+S.sp+'|'+subs().map(s=>s.id+':'+(S.pick[s.id]??0)).join(',')+'|'+S.lasers.join(',')+'|'+fams().map(b=>chOn(b).map(c=>c.k).join('+')).join(',');
+function assign(t,all){
+const A=avail();
+t.markers.forEach(m=>{if(all)m.lock=0;const f=fb(m.f);if(!(m.lock&&f&&eff(f))){m.lock=0;m.f=''}});
+const used=()=>t.markers.filter(m=>m.f).map(m=>fb(m.f));
+const load=b=>used().filter(f=>fam(eff(f))===b).length;
+const ord=t.markers.filter(m=>!m.lock).sort((x,y)=>(isInt(y.name)-isInt(x.name))||(WANT[y.lv]-WANT[x.lv]));
+for(const m of ord){let best=null,bs=-1e9;
+const want=WANT[m.lv]-(m.ind?1:0);
+for(const f of A){const u=used();if(u.includes(f))continue;
+if(load(fam(eff(f)))>=chOf(fam(eff(f))))continue;
+let s=-Math.abs(want-f.b)*(m.lv==='low'?2:1),bad=0;
+for(const g of u){const c=clash(f,g);if(c){if(c.k==='hard'){bad=1;break}s-=3}}
+if(bad)continue;if(s>bs){bs=s;best=f}}
+m.f=best?best.n:''}}
+function issues(t){
+const ms=t.markers.filter(m=>fb(m.f)),pairs=[],par={};G={};
+const root=x=>par[x]===x?x:(par[x]=root(par[x]));
+ms.forEach(m=>par[m.id]=m.id);
+for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){const c=clash(fb(ms[i].f),fb(ms[j].f));
+if(c){pairs.push({a:ms[i],b:ms[j],c});par[root(ms[i].id)]=root(ms[j].id)}}
+const inP=new Set(pairs.flatMap(p=>[p.a.id,p.b.id])),gid={};let gn=0;
+ms.forEach(m=>{if(!inP.has(m.id))return;const k=root(m.id);if(!(k in gid))gid[k]=gn++;G[m.id]=gid[k]});
+const out=pairs.map(p=>({k:p.c.k,g:G[p.a.id],t:esc(p.a.name)+' ('+esc(p.a.f)+') ↔ '+esc(p.b.name)+' ('+esc(p.b.f)+'): '+esc(p.c.m)}));
+const cnt={};fams().forEach(b=>cnt[b]=0);ms.forEach(m=>cnt[fam(eff(fb(m.f)))]++);
+fams().forEach(b=>{if(cnt[b]>chOf(b))out.push({k:'hard',t:b+' nm 레이저에 '+cnt[b]+'개 배정, 채널은 '+chOf(b)+'개뿐'})});
+t.markers.forEach(m=>{const f=fb(m.f);
+if(!f)out.push({k:'hard',t:esc(m.name)+': 배정할 형광색소나 채널이 없음. 채널을 늘리거나 마커를 다른 Group으로 옮기세요.'});
+else if(m.lv==='low'&&f.b<3&&!m.ind)out.push({k:'warn',t:esc(m.name)+': 발현이 낮은데 '+esc(m.f)+'의 밝기가 '+f.b+'. 더 밝은 색소나 간접 염색을 고려하세요.'})});
+const icm=t.markers.filter(m=>m.name!==LIVE&&(m.loc||'s')!=='s');
+if(icm.length){out.push({k:'warn',t:'세포내 마커('+icm.map(m=>esc(m.name)+' · '+LOC[m.loc]).join(', ')+')가 있어 고정·투과가 필요. 표면 염색을 먼저 하고 고정하세요.'+(icm.some(m=>m.loc==='n')?' 핵 내 단백질은 전사인자용 고정·투과 키트를 쓰세요.':'')});
+const lv=t.markers.find(m=>m.name===LIVE);if(lv)out.push({k:'warn',t:'고정하는 Group이므로 생존 염색은 고정 가능한(fixable) 아민 반응성 염료로. 7-AAD·PI·DAPI 같은 DNA 염료는 고정 전 살아 있는 세포용'});
+const tan=t.markers.filter(m=>/^(PE-|APC-|PerCP-)/.test(m.f||'')).map(m=>esc(m.f));if(tan.length)out.push({k:'warn',t:'탠덤 색소('+tan.join(', ')+')는 고정·투과에 약할 수 있음. 같은 조건으로 처리한 보정 대조군을 쓰세요.'})}
+t.markers.filter(m=>m.loc==='b').forEach(m=>out.push({k:'warn',t:esc(m.name)+': 표면과 세포질 내 양쪽에 있는 마커. 투과 후에 염색하는 것으로 계산해, 표면과 세포 안을 합친 전체량이 측정됩니다. 표면 몫만 따로 보려면 같은 마커를 다른 이름(예: '+esc(m.name)+' 표면)으로 한 줄 더 추가해 위치를 표면으로 두고, 고정 전에 다른 색소로 먼저 염색하세요.'}));
+t.markers.forEach(m=>{if(m.lv==='var')out.push({k:'warn',t:esc(m.name)+': 자극에 따라 변동. 밝은 색소로 배정했고, 비자극·자극 시료를 함께 두고 FMO로 양성 경계를 정하세요.'});
+if(m.lv==='unk')out.push({k:'warn',t:esc(m.name)+': 발현량 미확인. 중간~밝은 색소로 배정했고, 적정(titration)과 FMO로 먼저 확인하세요.'})});
+const ind=t.markers.filter(m=>m.ind);
+const hc={};ind.forEach(m=>{(hc[m.host]=hc[m.host]||[]).push(m.name)});
+Object.entries(hc).forEach(([h,a])=>{if(a.length>1)out.push({k:'hard',t:'간접 염색 '+a.map(esc).join(', ')+': 1차 항체 숙주가 모두 '+esc(h)+'라 2차 항체로 구분할 수 없음. 숙주를 다르게 하거나 아이소타입 특이 2차 항체를 쓰세요.'})});
+ind.forEach(m=>{const d=t.markers.filter(x=>!x.ind&&x.name!==LIVE&&hostOf(x)===m.host).map(x=>x.name);
+if(d.length)out.push({k:'warn',t:esc(m.name)+'의 2차 항체(anti-'+esc(m.host)+' IgG)가 직접 표지 항체('+d.map(esc).join(', ')+')에도 붙을 수 있음. 간접 염색 → 세척 → '+esc(m.host)+' 정상 혈청 등으로 차단 → 직접 염색 순서로 하세요.'});
+if(m.host===({human:'사람',mouse:'마우스',rat:'래트'})[S.sp])out.push({k:'warn',t:esc(m.name)+': 시료와 같은 종('+esc(m.host)+')의 1차 항체를 anti-'+esc(m.host)+' IgG 2차 항체로 검출하면, 시료 B세포의 표면 면역글로불린이나 Fc 수용체에 붙은 IgG에도 2차 항체가 결합할 수 있음. 1차 항체를 직접 표지하는 쪽을 먼저 검토하세요.'})});
+out.sort((a,b)=>((a.g??99)-(b.g??99))||((a.k==='hard'?0:1)-(b.k==='hard'?0:1)));
+return out}
+function wl(w){let r=0,g=0,b=0;
+if(w<440){r=(440-w)/60;b=1}else if(w<490){g=(w-440)/50;b=1}else if(w<510){g=1;b=(510-w)/20}
+else if(w<580){r=(w-510)/70;g=1}else if(w<645){r=1;g=(645-w)/65}else{r=1}
+const k=w>700?Math.max(.45,1-(w-700)/200):1;
+return 'rgb('+[r,g,b].map(v=>Math.round(v*k*210+20)).join(',')+')'}
+function draw(){
+const svg=$('chart');if(!svg)return;const t=S.tubes[S.tab];if(!t)return;
+const W=svg.clientWidth||600,H=230,p=28,x0=340,x1=820,base=H-30;
+const X=w=>p+(w-x0)/(x1-x0)*(W-2*p);let o='';
+for(let w=350;w<=800;w+=50)o+='<line x1="'+X(w)+'" x2="'+X(w)+'" y1="20" y2="'+base+'" stroke="var(--line)"/><text x="'+X(w)+'" y="'+(H-10)+'" font-size="12" text-anchor="middle" fill="var(--mute)">'+w+'</text>';
+S.lasers.filter(w=>w>=x0&&w<=x1).forEach(w=>{const lx=X(w);o+='<line x1="'+lx+'" x2="'+lx+'" y1="20" y2="'+base+'" stroke="'+wl(w)+'" stroke-width="2" stroke-dasharray="6 3"/><text x="'+(lx+4)+'" y="'+(base-6)+'" font-size="11" fill="var(--mute)">'+w+' 레이저</text>'});
+const ms=t.markers.filter(m=>fb(m.f)).map(m=>({m,f:fb(m.f)})).sort((a,b)=>a.f.em-b.f.em);
+let lastX=-99,row=0;
+ms.forEach(({m,f})=>{const g=G[m.id],sg=f.t?26:16,amp=(base-50)*(0.35+0.16*f.b);let d='M'+X(x0)+' '+base;
+for(let w=x0;w<=x1;w+=4)d+=' L'+X(w).toFixed(1)+' '+(base-amp*Math.exp(-(((w-f.em)/sg)**2)/2)).toFixed(1);
+d+=' L'+X(x1)+' '+base+'Z';
+const cn=(CH.find(c=>c.d.includes(f.n))||{d:[f.n]}).d[0],lab=m.name+' · '+f.n;const x=X(f.em);row=(x-lastX<110)?(row+1)%3:0;lastX=x;const ly=16+row*14,sc=g!=null?GC[g%GC.length]:wl(f.em);
+o+='<g class="cv" tabindex="0" aria-label="'+esc(m.name)+' · '+esc(f.n)+'"><title>'+esc(m.name)+' · '+esc(f.n)+(cn!==f.n?' ('+esc(cn)+' 채널)':'')+' · 최대 '+f.em+' nm · '+eff(f)+' nm 레이저로 여기</title>'+(eff(f)>=x0&&eff(f)<=x1?'<line class="pk" x1="'+X(eff(f))+'" x2="'+X(eff(f))+'" y1="20" y2="'+base+'" stroke="'+sc+'" stroke-width="4"/>':'')+'<path d="'+d+'" fill="'+wl(f.em)+'" fill-opacity=".28" stroke="'+sc+'" stroke-width="'+(g!=null?3.5:2)+'"'+(g!=null?' stroke-dasharray="7 4"':'')+'/>'+
+'<line class="pk" x1="'+x+'" x2="'+x+'" y1="'+(ly+4)+'" y2="'+(base-amp)+'" stroke="'+sc+'" stroke-width="1.5" stroke-dasharray="2 3"/>'+
+'<text x="'+x+'" y="'+ly+'" font-size="12" text-anchor="middle" font-weight="'+(g!=null?700:400)+'" fill="'+(g!=null?GC[g%GC.length]:'var(--ink)')+'">'+esc(lab)+'</text></g>'});
+o+='<line x1="'+p+'" x2="'+(W-p)+'" y1="'+base+'" y2="'+base+'" stroke="var(--ink)"/>';
+svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=o}
+
+/* 샘플 양 계획 */
+const SMP={
+human:[
+{k:'wb',n:'전혈 (Whole blood)',u:'mL',y:4.5e6,hi:11e6,src:'정상 성인 백혈구 4,500~11,000개/μL (MedlinePlus)',url:'https://medlineplus.gov/ency/article/003643.htm',note:'백혈구 전체 기준. 용혈 후 염색하며 과립구가 포함됨'},
+{k:'pbmc',n:'PBMC (채혈량 mL로 입력)',u:'mL 혈액',y:1e6,hi:2e6,src:'PBMC 수율 혈액 1 mL당 1~2×10⁶개',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC2884426/',note:'밀도 분리로 과립구는 대부분 빠짐'},
+{k:'cells',n:'세포 수를 이미 셈 (PBMC·BAL·조직·배양)',u:'세포',y:1,note:'카운트한 살아 있는 세포 수를 그대로 입력'},
+{k:'bal',n:'BAL (세포 수 입력)',u:'세포',y:1,src:'건강한 흡연자 BAL 한 번 회수 세포 중앙값 63.4×10⁶개(5~95%: 28.6~132.1×10⁶)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC3315521/',note:'비흡연자 기준값은 찾지 못해 직접 센 값을 넣으세요'},
+{k:'tis',n:'조직 해리 (세포 수 입력)',u:'세포',y:1,note:'조직과 해리 방법마다 차이가 커서 직접 센 값을 넣으세요'},
+{k:'line',n:'세포주 · Cell line (세포 수 입력)',u:'세포',y:1,note:'배양 세포는 세포주와 배양 상태마다 달라 직접 센 값을 넣으세요'}],
+mouse:[
+{k:'wb',n:'전혈',u:'μL',y:2.6e3,hi:3.5e3,src:'JAX C57BL/6J 8~16주 백혈구 약 2.6~3.5×10³개/μL',url:'https://cm.sc.jax.org/-/media/jaxweb/files/jax-mice-and-services/physiological_data_000664.pdf',note:'계통·나이에 따라 다름'},
+{k:'bal',n:'BAL (마리 수로 입력)',u:'마리',y:2e5,hi:7e5,src:'이전 연구 다수는 마리당 2×10⁵개 미만, 회수 조건을 최적화하면 5~7×10⁵개',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC6944498/',note:'정상 마우스 기준이고 실제로는 이보다 적을 수 있음. 염증 모델은 늘어남'},
+{k:'cells',n:'세포 수를 이미 셈 (비장·폐·조직 등)',u:'세포',y:1,note:'비장·폐 해리 수율은 방법마다 달라 직접 센 값을 넣으세요'},
+{k:'line',n:'세포주 · Cell line (세포 수 입력)',u:'세포',y:1,note:'배양 세포는 세포주와 배양 상태마다 달라 직접 센 값을 넣으세요'}],
+rat:[
+{k:'wb',n:'전혈',u:'μL',y:4.0e3,hi:18e3,src:'Crl:CD(SD) 수컷 백혈구 평균 11 (범위 4.0~18)×10³개/μL',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7158576/',note:'계통·성별에 따라 다름. 기본값은 범위 하한'},
+{k:'cells',n:'세포 수를 이미 셈',u:'세포',y:1,note:'직접 센 값을 넣으세요'},
+{k:'line',n:'세포주 · Cell line (세포 수 입력)',u:'세포',y:1,note:'배양 세포는 세포주와 배양 상태마다 달라 직접 센 값을 넣으세요'}]};
+const fx=v=>{if(!isFinite(v))return'-';if(v<1e3)return String(Math.round(v));let e=Math.floor(Math.log10(v)+1e-9),m=+(v/10**e).toFixed(1);if(m>=10){m=1;e++}return m+'×10'+String(e).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('')};
+const sciIn=(k,v,lab,unit)=>{v=+v||0;const e=v>0?Math.max(0,Math.floor(Math.log10(v)+1e-9)):0,mn=+(v/10**e).toPrecision(3);
+return '<label class="sf"><span>'+lab+'</span><span class="sfi"><input type="number" id="sx-'+k+'-m" value="'+mn+'" min="0" step="any" aria-label="'+lab+' 앞자리 수"><em>× 10^</em><input type="number" id="sx-'+k+'-e" value="'+e+'" min="0" max="12" step="1" style="width:64px;flex:none" aria-label="'+lab+' 거듭제곱 수"></span><span class="note">= '+Math.round(v).toLocaleString('ko-KR')+(unit?' '+unit:'')+'</span></label>'};
+function smp(){const L=SMP[S.sp];let m=S.smp;
+if(!m||!L.some(x=>x.k===m.type))m=S.smp={type:L[0].k,amt:L[0].k==='wb'?(S.sp==='human'?5:100):1,y:L[0].y,n:1,cond:1,cpt:1e6,rec:100,comp:'beads',src:'pool',fmo:null};
+const t=L.find(x=>x.k===m.type);if(m.sp!==S.sp){m.sp=S.sp;m.y=t.y;m.amt=t.k==='wb'?(S.sp==='human'?5:100):1}if(m.y==null)m.y=t.y;return [m,t]}
+function smpForm(){const [m,t]=smp();const L=SMP[S.sp];
+const num=(id,v,lab,step,unit)=>'<label class="sf"><span>'+lab+'</span><span class="sfi"><input type="number" id="'+id+'" value="'+v+'" min="0" step="'+(step||'any')+'">'+(unit?'<em>'+unit+'</em>':'')+'</span></label>';
+return '<section class="qs"><h3>샘플 정보</h3><p class="note">5단계에서 필요한 세포 수와 비교합니다. 모르면 나중에 채워도 됩니다.</p>'+
+'<div class="sgrid"><label class="sf"><span>시료 종류</span><select id="sm-type">'+L.map(x=>'<option value="'+x.k+'"'+(x.k===m.type?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select></label>'+
+(t.u==='세포'?sciIn('amt',m.amt,'샘플 하나의 보유량','개'):num('sm-amt',m.amt,'샘플 하나의 보유량',null,t.u))+
+(t.y!==1?sciIn('y',m.y,t.u+'당 세포 수 (추정)','개'):'')+
+num('sm-n',m.n,'샘플 수 (개체·환자)',1,'개')+
+num('sm-cond',m.cond,'샘플당 조건 수 (자극/비자극 등)',1,'개')+'</div>'+
+(t.src||t.note?'<p class="note">'+(t.src?'기본 추정값 근거: <a href="'+t.url+'" target="_blank" rel="noopener">'+esc(t.src)+'</a>. ':'')+esc(t.note||'')+'</p>':'')+'</section>'}
+function plan(nT){const [m,t]=smp();
+const tubes=nT!=null?nT:(S.tubes.length||groups().length);
+const per=m.amt*(t.y===1?1:m.y)*m.rec/100;
+const needS=tubes*m.cond*m.cpt;
+let nC=0,parts=[];
+const ms=(S.tubes||[]).flatMap(x=>x.markers);
+const cols=new Set(ms.filter(x=>x.f).map(x=>x.f));const hasLive=ms.some(x=>x.name===LIVE);
+nC+=1;parts.push(['미염색',1]);
+const comp=m.comp==='cells'?cols.size:(hasLive?1:0);if(comp)parts.push([m.comp==='cells'?'단일 염색 보정 (세포)':'생존 염색 보정 (세포, 비드 불가)',comp]);nC+=comp;
+const fm=fmoList().filter(f=>f.on).length;if(fm)parts.push(['FMO',fm]);nC+=fm;
+const iso=isoList().filter(f=>f.on).length;if(iso)parts.push(['Isotype',iso]);nC+=iso;
+const sec=ms.filter(x=>x.ind).length;if(sec)parts.push(['2차 항체만 넣은 대조군',sec]);nC+=sec;
+const mult=m.src==='each'?m.n:1;
+const ctrl=nC*m.cpt*mult;
+const total=needS*m.n+ctrl,have=per*m.n;
+const ok=m.src==='each'?per>=needS+nC*m.cpt:(per>=needS&&have>=total);
+const tight=ok&&have<total*1.2;
+return{m,t,tubes,per,needS,nC,parts,ctrl,total,have,ok,tight,cols:cols.size,maxCpt:per/(tubes*m.cond+(m.src==='each'?nC:0))}}
+function fmoList(){const [m]=smp();const out=[];(S.tubes||[]).forEach((tb,i)=>tb.markers.forEach(x=>{if(x.name===LIVE)return;const key=i+'|'+x.name;
+const def=isInt(x.name)||['low','var','unk'].includes(x.lv);out.push({key,tube:i,name:x.name,lv:x.lv,on:m.fmo&&key in m.fmo?m.fmo[key]:def})}));return out}
+function smpEst(nT){const p=plan(nT);if(!p.m.amt)return '';
+return '<div class="sum"><div><b>'+nT+'</b>Group(튜브) 수</div><div><b>'+fx(p.needS)+'</b>샘플당 필요한 세포 (대조군 제외)</div><div><b class="'+(p.per>=p.needS?'ok':'hard')+'">'+fx(p.per)+'</b>샘플당 보유 추정</div></div>'+
+(p.per<p.needS?'<p class="hard">이 선택이면 샘플 하나로 모자랍니다. 마커 수가 적은 전략을 고르거나 Group을 줄이세요. 대조군까지 포함한 계산은 5단계에서 합니다.</p>':'')}
+/* 아형별 참고 비율(%): [하한, 상한, 근거, 링크]. 건강한 성인 기준 계산값 */
+const TREF={human:{
+wb:{hGr:[41.5,65,'호중구 40~60% + 호산구 1~4% + 호염기구 0.5~1% (백혈구 중)','https://medlineplus.gov/ency/article/003657.htm'],hNeu:[40,60,'백혈구 중 호중구 40~60%','https://medlineplus.gov/ency/article/003657.htm'],hEos:[1,4,'백혈구 중 호산구 1~4%','https://medlineplus.gov/ency/article/003657.htm'],hBaso:[0.5,1,'백혈구 중 호염기구 0.5~1%','https://medlineplus.gov/ency/article/003657.htm'],hM:[2,8,'백혈구 중 단핵구 2~8%','https://medlineplus.gov/ency/article/003657.htm'],
+hT:[12.2,34,'림프구 20~40% × CD3 61~85%','https://www.expmedndm.ox.ac.uk/publications/66907'],hCTL:[3.8,19.2,'림프구 20~40% × CD8 19~48%','https://www.expmedndm.ox.ac.uk/publications/66907'],hB:[1.4,9.2,'림프구 20~40% × CD19 7~23%','https://www.expmedndm.ox.ac.uk/publications/66907'],hNK:[1.2,11.6,'림프구 20~40% × NK 6~29%','https://www.expmedndm.ox.ac.uk/publications/66907'],hDC:[0.18,0.83,'cDC1 0~0.04% + cDC2 0.09~0.42% + pDC 0.09~0.37% (건강인 전혈, 혈액 mL당 수로 보면 백혈구 대비 비율)','https://jci.org/articles/view/150143/sd/pdf/render/4'],hUT:[0.63,1.76,'T세포 12.2~34% × (γδ T 2.175% + MAIT 2.99%, T세포 중 평균)','https://pmc.ncbi.nlm.nih.gov/articles/PMC8763133'],hTreg:[0.36,1.5,'림프구 20~40% × CD4 28~58% × CD25+CD127lo 6.35%','https://pubmed.ncbi.nlm.nih.gov/16818676/']},
+pbmc:{hM:[10,30,'PBMC 중 단핵구 10~30%','https://creative-bioarray.com/support/what-are-pbmcs.htm'],hT:[42.7,76.5,'PBMC 중 림프구 70~90% × CD3 61~85%','https://www.expmedndm.ox.ac.uk/publications/66907'],hCTL:[13.3,43.2,'림프구 70~90% × CD8 19~48%','https://www.expmedndm.ox.ac.uk/publications/66907'],hB:[4.9,20.7,'림프구 70~90% × CD19 7~23%','https://www.expmedndm.ox.ac.uk/publications/66907'],hNK:[4.2,26.1,'림프구 70~90% × NK 6~29%','https://www.expmedndm.ox.ac.uk/publications/66907'],hTreg:[1.2,3.3,'림프구 70~90% × CD4 28~58% × CD25+CD127lo 6.35%','https://pubmed.ncbi.nlm.nih.gov/16818676/'],hDC:[1,1,'혈액 수지상세포는 PBMC의 약 1% 이하 (상한값)','https://pmc.ncbi.nlm.nih.gov/articles/PMC2935623',1],hUT:[2.2,3.95,'T세포 42.7~76.5% × (γδ T 2.175% + MAIT 2.99%)','https://pmc.ncbi.nlm.nih.gov/articles/PMC8763133']}}};
+TREF.mouse={wb:{mGr:[21.7,21.7,'평균 백혈구 2.6, 호중구 0.5, 호산구 0.06, 호염기구 0.005 (×10³/μL)로 계산','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mNeu:[19.2,19.2,'호중구 0.5 ÷ 백혈구 2.6 (×10³/μL, 평균)','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mEos:[2.3,2.3,'호산구 0.06 ÷ 백혈구 2.6 (평균)','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mBaso:[0.19,0.19,'호염기구 0.005 ÷ 백혈구 2.6 (평균)','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf']},
+cells:{mT:[26.6,31.4,'비장 백혈구 중 T세포 29.0 ± 2.4% (비장 기준, 다른 조직은 다름)','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mCTL:[9.0,13.2,'비장 CD8 T 11.1 ± 2.1%','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mTreg:[1.7,2.3,'비장 Treg 2.0 ± 0.3%','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mB:[50.6,65,'비장 B세포 57.8 ± 7.2%','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mNK:[0.9,1.3,'비장 NK 1.1 ± 0.2%','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mDC:[2.4,5.8,'비장 cDC 4.1 ± 1.7%','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mMac:[5.1,9.7,'비장 대식세포 7.4 ± 2.3%','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf'],mGr:[0,2.7,'비장 과립구 1.3 ± 1.4%','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf']}};
+const tref=id=>((TREF[S.sp]||{})[(S.smp||{}).type]||{})[id];
+/* 추가 참고값 (2026-12 보강) */
+Object.assign(TREF.human.wb,{hILC:[0.01,0.02,'혈액 ILC는 성인에서 림프구의 약 0.05% (감비아 코호트 논문 고찰) × 림프구 20~40%','https://pmc.ncbi.nlm.nih.gov/articles/PMC7738635']});
+Object.assign(TREF.human.pbmc,{hILC:[0.035,0.045,'림프구의 약 0.05% × PBMC 중 림프구 70~90%','https://pmc.ncbi.nlm.nih.gov/articles/PMC7738635']});
+TREF.human.bal={hNeu:[0,3,'건강인 BAL: 호중구 3% 이하 (ATS 기준)','https://pmc.ncbi.nlm.nih.gov/articles/PMC3432041',1],hEos:[0,1,'건강인 BAL: 호산구 1% 이하','https://pmc.ncbi.nlm.nih.gov/articles/PMC3432041',1],hMast:[0,0.5,'건강인 BAL: 비만세포 0.5% 이하','https://pmc.ncbi.nlm.nih.gov/articles/PMC3432041',1]};
+Object.assign(TREF.mouse.wb,{mNeu:[7.4,33.9,'JAX C57BL/6J 8~16주 CBC: 호중구 7.4~33.9% (암수·나이별 평균의 범위)','https://cm.sc.jax.org/-/media/jaxweb/files/jax-mice-and-services/physiological_data_000664.pdf'],mEos:[1.7,3.2,'JAX CBC: 호산구 1.7~3.2%','https://cm.sc.jax.org/-/media/jaxweb/files/jax-mice-and-services/physiological_data_000664.pdf'],mBaso:[0.2,0.2,'JAX CBC: 호염기구 0.2%','https://cm.sc.jax.org/-/media/jaxweb/files/jax-mice-and-services/physiological_data_000664.pdf'],mGr:[9.3,37.3,'JAX CBC: 호중구+호산구+호염기구','https://cm.sc.jax.org/-/media/jaxweb/files/jax-mice-and-services/physiological_data_000664.pdf'],mMac:[0.7,2.0,'JAX CBC: 단핵구 0.7~2.0% (혈액에는 대식세포가 아닌 단핵구)','https://cm.sc.jax.org/-/media/jaxweb/files/jax-mice-and-services/physiological_data_000664.pdf'],
+mB:[41.9,72.7,'림프구 61.6~88.6% (JAX CBC) × B220+ 68~82% (6개월령, 림프구 중)','https://pmc.ncbi.nlm.nih.gov/articles/PMC2519960'],mT:[7.1,20.8,'림프구 61.6~88.6% × (CD4 4.2~7.5% + CD8 7.4~16%) — 6개월령, 원문 분모 표기가 불분명','https://pmc.ncbi.nlm.nih.gov/articles/PMC2519960'],mCTL:[4.6,14.2,'림프구 61.6~88.6% × CD8 7.4~16%','https://pmc.ncbi.nlm.nih.gov/articles/PMC2519960'],mNK:[2.3,3.6,'림프구 61.6~88.6% × NK 3.7~4.0%','https://pmc.ncbi.nlm.nih.gov/articles/PMC2519960']});
+Object.assign(TREF.mouse.cells,{mNeu:[0,2.7,'비장 과립구 1.3 ± 1.4%','https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf']});
+TREF.mouse.bal={mLung:[95,100,'정상 마우스 BAL 세포는 보통 95% 넘게 폐포대식세포','https://pmc.ncbi.nlm.nih.gov/articles/PMC6944498'],mMac:[95,100,'정상 마우스 BAL 세포는 보통 95% 넘게 폐포대식세포','https://pmc.ncbi.nlm.nih.gov/articles/PMC6944498']};
+TREF.rat={wb:{rNeu:[14,55,'Crl:CD(SD) 8~10주 호중구 28~32% (95% 범위 14~55%)','https://pmc.ncbi.nlm.nih.gov/articles/PMC7158576/'],rMono:[3,11,'SD 래트 단핵구 6.3~6.5% (범위 3~11%)','https://pmc.ncbi.nlm.nih.gov/articles/PMC7158576/'],rT:[24.3,68.5,'SD 래트 전혈 CD3+ 46.4 ± 22.1%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rTreg:[2.2,4.8,'전혈 CD3+CD4+CD25+ 3.5 ± 1.3%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rGD:[1.0,2.0,'전혈 TCRγδ+ 1.5 ± 0.5%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rNK:[5.0,6.0,'전혈 CD3−CD161+ 5.5 ± 0.5%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rB:[11.5,25.3,'전혈 CD45RA+ 18.4 ± 6.9%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf']},
+cells:{rT:[33.5,58.7,'비장 CD3+ 46.1 ± 12.6% (비장 기준)','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rTreg:[2.5,3.9,'비장 Treg 3.2 ± 0.7%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rGD:[2.3,3.9,'비장 TCRγδ+ 3.1 ± 0.8%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rNK:[2.7,3.9,'비장 NK 3.3 ± 0.6%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rB:[35.4,55.2,'비장 CD45RA+ 45.3 ± 9.9%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rNeu:[1.2,4.6,'비장 RP-1+ 호중구 2.9 ± 1.7%','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf'],rMono:[13.9,22.9,'비장 FSC/SSC 단핵구 영역 18.4 ± 4.5% (항체 gate 아님)','https://www.stemcell.com/media/files/wallchart/WA27157-Frequencies_of_Immune_Cells_in_Rat_Tissue.pdf']}};
+/* 세부 아형: 기존 묶음 전략의 gating을 집단별로 나눈 항목. [부모 id, id, 이름, 영문, 정의 마커, [[전략명, 마커, gating 순서, 장점, 단점]...]] */
+const DEFX={};
+(()=>{const L=LIVE,X=(sp,rows)=>rows.forEach(([par,id,name,en,def,sts])=>{const list=SUB[sp],i=list.findIndex(s=>s.id===par);if(i<0||list.some(s=>s.id===id))return;
+let j=i+1;while(j<list.length&&list[j].fine===par)j++;
+list.splice(j,0,{id,g:list[i].g,name,fine:par,st:sts.map(q=>({t:q[0],m:q[1],p:q[3],c:q[4]}))});GS[id]=sts.map(q=>q[2]);EN[id]=en;DEFX[id]=def});
+const hTm=[L,'CD3','CD4','CD8','CCR7','CD45RA'],cT='CCR7은 발현이 낮아 밝은 색소와 FMO 대조군이 필요',hB3=[L,'CD19','IgD','CD27'],hMo=[L,'CD45','CD14','CD16','HLA-DR'],hNKm=[L,'CD45','CD3','CD14','CD56','CD16'],
+hDCb=[L,'Lin (CD3·CD19·CD56)','CD14','HLA-DR'],hIL=[L,'CD45','Lin (ILC용)','CD127','CRTH2','CD117'],hThm=[L,'CD3','CD4','CXCR3','CCR6'],cTh='CXCR3·CCR6은 발현이 낮아 밝은 색소가 필요. 사이토카인 생산을 직접 보지 않음',
+hNm=[L,'CD45','CD11b','CD15','CD66b','CD16','CD10'],hMD=[L,'Lin (CD3·CD19·CD56)','HLA-DR','CD11b','CD33','CD14','CD15'],cMD='표지만으로는 단핵구·호중구와 완전히 가를 수 없어 억제 기능 검증이 따로 필요';
+X('human',[
+['hNeu','hNeuM','성숙 호중구','Mature neutrophil',['CD16','CD10'],[['CD16·CD10 구성',hNm,'Live → CD45+ → CD11b+ → CD15+CD66b+ → CD16high CD10+ 성숙','성숙 호중구만 따로 잡음','7채널 필요']]],
+['hNeu','hNeuI','미성숙 호중구','Immature neutrophil',['CD16','CD10'],[['CD16·CD10 구성',hNm,'Live → CD45+ → CD11b+ → CD15+CD66b+ → CD16int CD10− 미성숙','미성숙 호중구만 따로 잡음','혈액에서는 응급 과립구 생성 때 늘어남']]],
+['hNeu','hNeuA','노화 호중구','Aged neutrophil',['CXCR4','CD62L'],[['CXCR4·CD62L 구성',[L,'CD45','CD15','CD16','CD62L','CXCR4'],'Live → CD45+ → CD15+CD16+ → CXCR4high CD62Llow 노화','노화 호중구만 따로 잡음','CD62L은 활성화로도 줄어 CXCR4와 함께 해석. 시료 처리 중 활성화되지 않게 주의']]],
+['hNeu','hLDN','저밀도 호중구 (LDN)','Low-density neutrophil',['CD15','CD14'],[['CD15·CD14 구성',[L,'CD45','CD15','CD14','CD66b','CD16','CD10'],'Live (PBMC 층) → CD45+ → CD15high CD14low LDN → CD10·CD16으로 성숙도','PBMC 층에 섞인 호중구를 찾음','PMN-MDSC와 표지만으로는 구분되지 않음']]],
+['hM','hMc','classical 단핵구','Classical monocyte',['CD14','CD16'],[['CD14·CD16 구성',hMo,'Live → CD45+ → HLA-DR+ → CD14++CD16− classical','5채널','DC·NK는 구분하지 못함']]],
+['hM','hMi','intermediate 단핵구','Intermediate monocyte',['CD14','CD16'],[['CD14·CD16 구성',hMo,'Live → CD45+ → HLA-DR+ → CD14++CD16+ intermediate','5채널','classical·non-classical과 경계가 연속적이라 gate 기준을 정해 두어야 함']]],
+['hM','hMn','non-classical 단핵구','Non-classical monocyte',['CD14','CD16'],[['CD14·CD16 구성',hMo,'Live → CD45+ → HLA-DR+ → CD14+CD16++ non-classical','5채널','CD16은 NK·호중구에도 있어 HLA-DR+ gate가 필요']]],
+['hDC','hcDC1','cDC1','Conventional DC type 1',['CD141','CLEC9A'],[['CD141 구성',hDCb.concat(['CD11c','CD141']),'Live → Lin− → CD14− → HLA-DR+ → CD11c+ → CD141+ cDC1','cDC1만 따로 잡음','CD141은 활성화된 pDC·CD1c+ DC에서도 올라갈 수 있음'],['CLEC9A 구성',hDCb.concat(['CLEC9A']),'Live → Lin− → CD14− → HLA-DR+ → CLEC9A+ cDC1','더 특이적','CLEC9A는 DC가 성숙하면 빠르게 줄어듦']]],
+['hDC','hcDC2','cDC2','Conventional DC type 2',['CD1c'],[['CD1c 구성',hDCb.concat(['CD11c','CD1c']),'Live → Lin− → CD14− → HLA-DR+ → CD11c+ → CD1c+ cDC2','cDC2만 따로 잡음','CD1c는 일부 B세포에도 있어 Lin 제외가 필요']]],
+['hDC','hpDC','pDC','Plasmacytoid DC',['CD123','CD303'],[['CD123 구성',hDCb.concat(['CD11c','CD123']),'Live → Lin− → CD14− → HLA-DR+ → CD11c− CD123+ pDC','pDC만 따로 잡음','CD123은 호염기구에도 있어 HLA-DR+ gate가 필요'],['CD303 구성',hDCb.concat(['CD303']),'Live → Lin− → CD14− → HLA-DR+ → CD303+ pDC','더 특이적','CD123+CD303+ gate에 DC 전구세포가 섞일 수 있음']]],
+['hMDSC','hMM','M-MDSC','Monocytic MDSC',['CD14','HLA-DR'],[['Bronte 2016 구성',hMD,'Live → Lin− → CD11b+ → CD14+ CD15− → HLA-DRlow/− M-MDSC','M-MDSC만 따로 잡음',cMD]]],
+['hMDSC','hPMN','PMN-MDSC','Polymorphonuclear MDSC',['CD15'],[['Bronte 2016 구성',hMD,'Live → Lin− → CD11b+ → CD14− CD15+ PMN-MDSC','PMN-MDSC만 따로 잡음',cMD]]],
+['hNK','hNKb','CD56bright NK','CD56bright NK cell',['CD56','CD16'],[['CD56·CD16 구성',hNKm,'Live → CD45+ → CD3− CD14− → CD56bright CD16−/low','사이토카인 생산형 NK만 따로 잡음','혈액 NK의 약 10%라 이벤트를 많이 모아야 함']]],
+['hNK','hNKd','CD56dim NK','CD56dim NK cell',['CD56','CD16'],[['CD56·CD16 구성',hNKm,'Live → CD45+ → CD3− CD14− → CD56dim CD16+','세포독성형 NK만 따로 잡음','CD16은 단핵구에도 있어 CD14 제외가 필요']]],
+['hT','hCD4','CD4 T세포','CD4 T cell',['CD4'],[['CD3·CD4 구성',[L,'CD3','CD4'],'Live → CD3+ → CD4+','3채널','CD4는 단핵구에도 약하게 있어 CD3로 먼저 gate']]],
+['hT','hTn','naive T세포','Naive T cell',['CCR7','CD45RA'],[['CCR7·CD45RA 구성',hTm,'Live → CD3+ → CD4+ / CD8+ → CCR7+CD45RA+ naive','naive만 따로 잡음',cT]]],
+['hT','hTcm','중심기억 T세포 (CM)','Central memory T cell',['CCR7','CD45RA'],[['CCR7·CD45RA 구성',hTm,'Live → CD3+ → CD4+ / CD8+ → CCR7+CD45RA− CM','CM만 따로 잡음',cT]]],
+['hT','hTem','효과기억 T세포 (EM)','Effector memory T cell',['CCR7','CD45RA'],[['CCR7·CD45RA 구성',hTm,'Live → CD3+ → CD4+ / CD8+ → CCR7−CD45RA− EM','EM만 따로 잡음',cT]]],
+['hT','hTemra','TEMRA T세포','TEMRA T cell',['CCR7','CD45RA'],[['CCR7·CD45RA 구성',hTm,'Live → CD3+ → CD4+ / CD8+ → CCR7−CD45RA+ TEMRA','TEMRA만 따로 잡음',cT]]],
+['hT','hTact','활성화 T세포 (CD38+HLA-DR+)','Activated T cell',['CD38','HLA-DR'],[['CD38·HLA-DR 구성',[L,'CD3','CD4','CD8','CD38','HLA-DR'],'Live → CD3+ → CD4+ / CD8+ → CD38+HLA-DR+ 활성화','활성화 T만 따로 잡음','건강한 사람 혈액에서는 드묾']]],
+['hTh','hTh1','Th1','T helper 1',['CXCR3','CCR6'],[['CXCR3·CCR6 구성',hThm,'Live → CD3+ → CD4+ → CXCR3+CCR6− Th1','자극 없이 구분',cTh]]],
+['hTh','hTh2','Th2','T helper 2',['CXCR3','CCR6'],[['CXCR3·CCR6 구성',hThm,'Live → CD3+ → CD4+ → CXCR3−CCR6− Th2','자극 없이 구분',cTh+'. 두 마커 모두 음성인 gate라 naive CD4 T도 섞임']]],
+['hTh','hTh17','Th17','T helper 17',['CXCR3','CCR6'],[['CXCR3·CCR6 구성',hThm,'Live → CD3+ → CD4+ → CXCR3−CCR6+ Th17','자극 없이 구분',cTh]]],
+['hUT','hGD','γδ T세포','γδ T cell',['TCRγδ'],[['TCRγδ 구성',[L,'CD3','TCRγδ'],'Live → CD3+ → TCRγδ+ γδ T','3채널','Vδ1·Vδ2 아형은 구분하지 못함']]],
+['hUT','hMAIT','MAIT세포','MAIT cell',['TCR Vα7.2','CD161'],[['Vα7.2·CD161 구성',[L,'CD3','TCRγδ','TCR Vα7.2','CD161'],'Live → CD3+ → TCRγδ− → TCR Vα7.2+CD161high MAIT','MAIT만 따로 잡음','확정하려면 MR1 tetramer가 더 정확함']]],
+['hILC','hILC1','ILC1','Group 1 ILC',['CRTH2','CD117'],[['Lin−CD127+ 구성',hIL,'Live → CD45+ → Lin− → CD127+ → CRTH2−CD117− ILC1','ILC1만 따로 잡음','두 마커 모두 음성인 gate라 계보 제외 채널이 허술하면 다른 세포가 섞임']]],
+['hILC','hILC2','ILC2','Group 2 ILC',['CRTH2'],[['Lin−CD127+ 구성',hIL.slice(0,5),'Live → CD45+ → Lin− → CD127+ → CRTH2+ ILC2','ILC2만 따로 잡음','혈액에서 매우 드물어 많은 세포를 모아야 함']]],
+['hILC','hILC3','ILC3','Group 3 ILC',['CRTH2','CD117'],[['Lin−CD127+ 구성',hIL,'Live → CD45+ → Lin− → CD127+ → CRTH2−CD117+ ILC3','ILC3만 따로 잡음','혈액에서 매우 드물어 많은 세포를 모아야 함']]],
+['hB','hBn','naive B세포','Naive B cell',['IgD','CD27'],[['IgD·CD27 구성',hB3,'Live → CD19+ → IgD+CD27− naive','4채널','transitional B도 이 gate에 섞이므로 따로 보려면 CD24·CD38 추가']]],
+['hB','hBm','기억 B세포','Memory B cell',['CD27'],[['IgD·CD27 구성',hB3,'Live → CD19+ → CD27+ memory','4채널','plasmablast(CD27high CD38high)가 섞일 수 있음']]],
+['hB','hBtr','transitional B세포','Transitional B cell',['CD24','CD38'],[['CD24·CD38 구성',[L,'CD19','CD24','CD38'],'Live → CD19+ → CD24high CD38high transitional','4채널','드문 집단이라 이벤트를 많이 모아야 함']]],
+['hPC','hPB','형질모세포 (plasmablast)','Plasmablast',['CD27','CD38'],[['CD27·CD38 구성',[L,'CD19','CD20','CD27','CD38'],'Live → CD19+ 또는 CD19low → CD27high CD38high 형질모세포','형질모세포만 따로 잡음','CD19·CD20이 줄어 B세포 gate에서 빠질 수 있음']]],
+['hTex','hTexP','전구 탈진 T세포','Progenitor exhausted T cell',['TCF1','CXCR5'],[['TCF1 구성',[L,'CD3','CD8','CD45RA','PD-1','TIM-3','TCF1'],'Live → CD3+ → CD8+ → CD45RA− → PD-1+ → TCF1+TIM-3− 전구 탈진','TCF1로 직접 확인','핵 내 염색이라 고정·투과 필요'],['표면만 쓰는 구성',[L,'CD3','CD8','CD45RA','PD-1','TIM-3','CXCR5'],'Live → CD3+ → CD8+ → CD45RA− → PD-1중간 CXCR5+TIM-3− 전구','살아 있는 채로 구분','CXCR5로 TCF1을 대신하는 것이라 일치도가 다를 수 있음']]],
+['hTex','hTexT','말기 탈진 T세포','Terminally exhausted T cell',['TIM-3'],[['PD-1·TIM-3 구성',[L,'CD3','CD8','CD45RA','PD-1','TIM-3'],'Live → CD3+ → CD8+ → CD45RA− → PD-1high TIM-3+ 말기','표면 염색만으로 가능','TCF1 음성은 직접 확인하지 않음']]],
+['hTfh','hcTfh','순환 Tfh','Circulating Tfh',['CXCR5','PD-1'],[['CXCR5·PD-1 구성',[L,'CD3','CD4','CD45RA','CXCR5','PD-1'],'Live → CD3+ → CD4+ → CD45RA− → PD-1high CXCR5+ Tfh','Tfh만 따로 잡음','CXCR5는 발현이 낮아 밝은 색소와 FMO가 꼭 필요']]],
+['hTfh','hTph','Tph','Peripheral helper T cell',['CXCR5','PD-1'],[['CXCR5·PD-1 구성',[L,'CD3','CD4','CD45RA','CXCR5','PD-1'],'Live → CD3+ → CD4+ → CD45RA− → PD-1high CXCR5− Tph','Tph만 따로 잡음','CXCR5 음성 gate라 FMO가 꼭 필요']]]]);
+const mTm=[L,'CD45','CD3e','CD4','CD8a','CD44','CD62L'],mMD=[L,'CD45','CD11b','Ly6G','Ly6C'],cmMD='표지만으로는 호중구·단핵구와 구분되지 않아 억제 기능 검증이 필요',mNm=[L,'CD45','CD11b','Ly6G','CD117','CXCR2','CXCR4'],mDCb=[L,'CD45','CD64','CD11c','MHCII'];
+X('mouse',[
+['mNeu','mNeuM','성숙 호중구','Mature neutrophil',['CXCR2'],[['Ly6G·CXCR2 구성',mNm,'Live → CD45+ → CD11b+ → Ly6Ghigh CXCR2+ 성숙','성숙 호중구만 따로 잡음','7채널 필요']]],
+['mNeu','mNeuI','미성숙 호중구·preNeu','Immature neutrophil·preNeu',['CXCR2','CD117'],[['Ly6G·CXCR2·CD117 구성',mNm,'Live → CD45+ → CD11b+ → CD117중간 Ly6Glow CXCR4high preNeu · Ly6G중간 CXCR2− 미성숙','전구·미성숙 단계를 따로 잡음','골수·비장에서 주로 보임']]],
+['mNeu','mNeuA','노화 호중구','Aged neutrophil',['CD62L','CXCR4'],[['CD62L·CXCR4 구성',[L,'CD45','CD11b','Ly6G','CD62L','CXCR4'],'Live → CD45+ → CD11b+ Ly6G+ → CD62Llow CXCR4high 노화','노화 호중구만 따로 잡음','하루 중 시간에 따라 달라 채혈 시각을 맞춰야 함']]],
+['mLung','mAM','폐포대식세포','Alveolar macrophage',['Siglec-F','CD11c'],[['Siglec-F·CD11c 구성',[L,'CD45','Ly6G','Siglec-F','CD11c'],'Live → CD45+ → Ly6G− → Siglec-F+CD11c+ 폐포대식세포','5채널','자가형광이 강해 미염색·FMO 대조군이 필수']]],
+['mLung','mIM','간질 대식세포','Interstitial macrophage',['CD64'],[['CD64 구성',[L,'CD45','Ly6G','Siglec-F','CD64','CD11b'],'Live → CD45+ → Ly6G− → Siglec-F− → CD64+ 간질 대식세포','폐포대식세포·호산구를 뺀 뒤 잡음','단핵구에서 온 세포와 경계가 연속적일 수 있음']]],
+['mDC','mcDC1','cDC1','Conventional DC type 1',['XCR1'],[['XCR1 구성',mDCb.concat(['XCR1']),'Live → CD45+ → CD64− → CD11c+MHCII+ → XCR1+ cDC1','cDC1만 따로 잡음','XCR1은 발현이 낮아 밝은 색소가 필요']]],
+['mDC','mcDC2','cDC2','Conventional DC type 2',['CD172a'],[['CD172a 구성',mDCb.concat(['CD172a']),'Live → CD45+ → CD64− → CD11c+MHCII+ → CD172a+ cDC2','cDC2만 따로 잡음','CD172a는 단핵구·대식세포에도 있어 CD64 제외가 필요']]],
+['mMDSC','mPMN','PMN-MDSC','Polymorphonuclear MDSC',['Ly6G'],[['Bronte 2016 구성',mMD,'Live → CD45+ → CD11b+ → Ly6G+ Ly6Clow PMN-MDSC','PMN-MDSC만 따로 잡음',cmMD]]],
+['mMDSC','mMM','M-MDSC','Monocytic MDSC',['Ly6C'],[['Bronte 2016 구성',mMD,'Live → CD45+ → CD11b+ → Ly6G− Ly6Chigh M-MDSC','M-MDSC만 따로 잡음',cmMD]]],
+['mT','mCD4','CD4 T세포','CD4 T cell',['CD4'],[['CD3e·CD4 구성',[L,'CD45','CD3e','CD4'],'Live → CD45+ → CD3e+ → CD4+','4채널','분화 상태는 구분하지 못함']]],
+['mT','mTn','naive T세포','Naive T cell',['CD44','CD62L'],[['CD44·CD62L 구성',mTm,'Live → CD45+ → CD3e+ → CD4+ / CD8a+ → CD44low CD62L+ naive','naive만 따로 잡음','7채널 필요']]],
+['mT','mTcm','중심기억 T세포 (CM)','Central memory T cell',['CD44','CD62L'],[['CD44·CD62L 구성',mTm,'Live → CD45+ → CD3e+ → CD4+ / CD8a+ → CD44high CD62L+ CM','CM만 따로 잡음','7채널 필요']]],
+['mT','mTem','효과·효과기억 T세포','Effector·effector memory T cell',['CD44','CD62L'],[['CD44·CD62L 구성',mTm,'Live → CD45+ → CD3e+ → CD4+ / CD8a+ → CD44high CD62L− effector·EM','효과·EM만 따로 잡음','효과세포와 EM은 이 두 마커로는 나뉘지 않음']]],
+['mB','mPC','형질세포','Plasma cell',['CD138'],[['CD138 구성',[L,'CD45','CD19','B220','CD138'],'Live → CD45+ → CD138high (B220 감소) 형질세포','형질세포만 따로 잡음','CD19·B220이 줄어 B세포 gate에서 빠질 수 있음']]],
+['mTex','mTexP','전구 탈진 T세포','Progenitor exhausted T cell',['Ly108 (SLAMF6)','TCF1'],[['Ly108 표면 구성',[L,'CD45','CD3e','CD8a','CD44','PD-1','Ly108 (SLAMF6)','TIM-3'],'Live → CD45+ → CD3e+ → CD8a+ → CD44+PD-1+ → Ly108+TIM-3− 전구','살아 있는 채로 구분','항원 특이 세포와 함께 보면 더 정확함'],['TCF1 구성',[L,'CD45','CD3e','CD8a','PD-1','TIM-3','TCF1'],'Live → CD45+ → CD3e+ → CD8a+ → PD-1+ → TCF1+ 전구','TCF1로 직접 확인','고정·투과 필요']]],
+['mTex','mTexT','말기 탈진 T세포','Terminally exhausted T cell',['TIM-3'],[['PD-1·TIM-3 구성',[L,'CD45','CD3e','CD8a','CD44','PD-1','TIM-3'],'Live → CD45+ → CD3e+ → CD8a+ → CD44+PD-1+ → TIM-3+ 말기','표면 염색만으로 가능','Ly108·TCF1 음성은 직접 확인하지 않음']]]]);
+const rMo=[L,'CD45','CD3','CD45R (B220)','His48 (과립구)','CD43','CD4','CD172a'],rDCb=[L,'CD45','CD3','CD45R (B220)','MHCII (RT1B)','CD103 (OX62)','CD172a'],rTm=[L,'CD45','CD3','CD4','CD45RC'];
+X('rat',[
+['rMono','rMoLo','CD43lo 단핵구','CD43lo monocyte',['CD43','His48 (과립구)'],[['CD43·His48 구성',rMo,'Live → CD45+ → CD3− CD45R− → CD43lo His48hi 단핵구','CD43lo 아형만 따로 잡음','대부분 CD161에도 양성이라 NK gate와 겹침']]],
+['rMono','rMoHi','CD43hi 단핵구','CD43hi monocyte',['CD43','His48 (과립구)'],[['CD43·His48 구성',rMo,'Live → CD45+ → CD3− CD45R− → CD43hi His48int-lo (CD4+) 단핵구','CD43hi 아형만 따로 잡음','CD4+라 CD3 제외가 꼭 필요']]],
+['rDC','rcDC1','cDC1','Conventional DC type 1',['CD172a'],[['CD103(OX62)·CD172a 구성',rDCb,'Live → CD45+ → CD3− CD45R− → MHCII+ → CD103(OX62)+ → CD172a− cDC1','cDC1만 따로 잡음','CD172a 음성으로 정하는 gate라 FMO가 필요']]],
+['rDC','rcDC2','cDC2','Conventional DC type 2',['CD172a'],[['CD103(OX62)·CD172a 구성',rDCb,'Live → CD45+ → CD3− CD45R− → MHCII+ → CD103(OX62)+ → CD172a+ cDC2','cDC2만 따로 잡음','CD103−CD172a+ cDC2도 있다는 보고가 있어 일부를 놓칠 수 있음']]],
+['rT','rTn','naive CD4 T세포','Naive CD4 T cell',['CD45RC'],[['CD45RC 구성',rTm,'Live → CD45+ → CD3+ → CD4+ → CD45RC high naive','naive CD4 T만 따로 잡음','기억 세포 일부가 CD45RC를 다시 발현해 섞일 수 있음']]],
+['rT','rTmem','기억 CD4 T세포','Memory CD4 T cell',['CD45RC'],[['CD45RC 구성',rTm,'Live → CD45+ → CD3+ → CD4+ → CD45RC low 기억','기억 CD4 T만 따로 잡음','활성화된 세포도 CD45RC low라 함께 들어감']]]]);
+/* 세부 아형 참고 비율 (이미 인용한 출처에서 계산) */
+const OX='https://www.expmedndm.ox.ac.uk/publications/66907',UT='https://pmc.ncbi.nlm.nih.gov/articles/PMC8763133',JC='https://jci.org/articles/view/150143/sd/pdf/render/4',NKs='https://pmc.ncbi.nlm.nih.gov/articles/PMC2981540',SC='https://cdn.stemcell.com/media/files/wallchart/WA10011-Frequencies_Percentages_Mouse_Immune_Cell_Types.pdf';
+Object.assign(TREF.human.wb,{hCD4:[5.6,23.2,'림프구 20~40% × CD4 28~58%',OX],hNKb:[0.12,1.16,'NK 1.2~11.6% × CD56bright 약 10%',NKs],hNKd:[1.08,10.4,'NK 1.2~11.6% × CD56dim 약 90%',NKs],hGD:[0.27,0.74,'T세포 12.2~34% × γδ T 2.175%',UT],hMAIT:[0.36,1.02,'T세포 12.2~34% × MAIT 2.99%',UT],hcDC1:[0,0.04,'건강인 전혈 cDC1 0~0.04%',JC],hcDC2:[0.09,0.42,'건강인 전혈 cDC2 0.09~0.42%',JC],hpDC:[0.09,0.37,'건강인 전혈 pDC 0.09~0.37%',JC]});
+Object.assign(TREF.human.pbmc,{hCD4:[19.6,52.2,'림프구 70~90% × CD4 28~58%',OX],hNKb:[0.42,2.61,'NK 4.2~26.1% × CD56bright 약 10%',NKs],hNKd:[3.78,23.5,'NK 4.2~26.1% × CD56dim 약 90%',NKs],hGD:[0.93,1.66,'T세포 42.7~76.5% × γδ T 2.175%',UT],hMAIT:[1.28,2.29,'T세포 42.7~76.5% × MAIT 2.99%',UT]});
+Object.assign(TREF.mouse.cells,{mCD4:[14.5,20.1,'비장 CD4 T 17.3 ± 2.8%',SC],mTn:[21.1,22.9,'비장 naive T 22.0 ± 0.9%',SC]});
+})();
+/* 구조세포: 상피·내피 */
+(()=>{const L=LIVE,G='구조세포 (상피·내피)',m4=[L,'CD45','CD31','EpCAM'],A=(sp,rows)=>rows.forEach(([id,name,en,def,sts])=>{const list=SUB[sp];if(list.some(s=>s.id===id))return;const i=list.findIndex(s=>s.g==='암세포');
+let j=i<0?list.length:i;list.splice(j,0,{id,g:G,name,st:sts.map(q=>({t:q[0],m:q[1],p:q[3],c:q[4]}))});GS[id]=sts.map(q=>q[2]);EN[id]=en;DEFX[id]=def});
+const cE='조직을 효소로 해리해야 하고, 해리 조건에 따라 표면 항원 신호와 세포 수율이 달라질 수 있음',
+epi=sp=>[sp+'Epi','상피세포','Epithelial cell',['EpCAM'],[['CD45−CD31−EpCAM+ 구성',m4,'Live → CD45− → CD31− → EpCAM+ 상피세포','면역세포와 내피세포를 뺀 뒤 EpCAM으로 상피세포를 잡음',cE]]],
+endo=sp=>[sp+'Endo','혈관내피세포','Endothelial cell',['CD31'],[['CD45−CD31+ 구성',m4,'Live → CD45− → CD31+ EpCAM− 내피세포','면역세포를 뺀 뒤 CD31로 내피세포를 잡음',cE+'. CD31은 혈소판과 일부 백혈구에도 있어 CD45 제외가 필요']]];
+A('human',[epi('h'),endo('h')]);
+A('mouse',[epi('m'),['mAT2','폐 AT2 세포 (2형 폐포상피)','Alveolar type 2 cell',['MHCII'],[['EpCAM·MHCII 구성',[L,'CD45','CD31','EpCAM','MHCII'],'Live → CD45− CD31− → EpCAMmed MHCII+ AT2','세포내 염색 없이 AT2를 구분 (EpCAMhi MHCII−는 주로 섬모세포, EpCAMlow MHCII−는 AT1)',cE]]],endo('m')]);
+A('rat',[['rEndo','혈관내피세포','Endothelial cell',['CD31'],[['CD45−CD31+ 구성',[L,'CD45','CD31'],'Live → CD45− → CD31+ 내피세포','면역세포를 뺀 뒤 CD31로 내피세포를 잡음',cE]]]]);
+})();
+/* 사람 폐 대식세포 (Bharat 2016) */
+(()=>{const L=LIVE,list=SUB.human;if(list.some(s=>s.id==='hMac'))return;const m=[L,'CD45','CD11b','CD15','HLA-DR','CD206','CD169'],cA='폐포대식세포는 자가형광이 매우 강해 죽은 세포 gate에서 빠지지 않게 주의하고, 미염색·FMO 대조군이 필요',
+add=(o,gs,en,def)=>{let j=list.findIndex(s=>s.g==='구조세포 (상피·내피)');if(j<0)j=list.findIndex(s=>s.g==='암세포');if(j<0)j=list.length;
+let k=list.map(s=>s.g).lastIndexOf('단핵구·대식세포·DC');list.splice(k>=0?k+1:j,0,o);GS[o.id]=gs;EN[o.id]=en;if(def)DEFX[o.id]=def};
+add({id:'hMac',g:'단핵구·대식세포·DC',name:'폐 대식세포 전체 (폐포·간질·단핵구 한 번에)',st:[{t:'CD206·CD169 구성 (Bharat 2016)',m,p:'폐 조직에서 폐포대식세포(CD206++CD169+), 간질 대식세포(CD206+CD169−), 단핵구(CD206−CD169−)를 한 번에',c:'7채널 필요. '+cA}]},['Live → CD45+ → CD11b++CD15+ 호중구 제외 → CD11b+HLA-DR+ → CD206++CD169+ 폐포대식세포 · CD206+CD169− 간질 대식세포 · CD206−CD169− 단핵구'],'Lung macrophage (alveolar·interstitial)',['CD206','CD169']);
+add({id:'hAM',g:'단핵구·대식세포·DC',name:'폐포대식세포',fine:'hMac',st:[{t:'CD206·CD169 구성',m,p:'폐포대식세포만 따로 잡음. FSC·SSC도 높음',c:cA}]},['Live → CD45+ → CD11b++CD15+ 호중구 제외 → CD11b+HLA-DR++ → CD206++CD169+ 폐포대식세포'],'Alveolar macrophage',['CD206','CD169']);
+add({id:'hIM',g:'단핵구·대식세포·DC',name:'간질 대식세포',fine:'hMac',st:[{t:'CD206·CD169 구성',m,p:'간질 대식세포만 따로 잡음',c:'폐 조직을 해리해야 얻을 수 있고 BAL에는 거의 없음. CD169 음성으로 정하는 gate라 FMO가 필요'}]},['Live → CD45+ → CD11b++CD15+ 호중구 제외 → CD11b+HLA-DR++ → CD206+CD169− 간질 대식세포'],'Interstitial macrophage',['CD206','CD169']);
+})();
+/* 아형별 한 줄 설명 (교과서 수준 요약). 키는 종 접두어를 뺀 id */
+const SDESC={Neu:'가장 많은 과립구. 감염 부위에 먼저 도착해 세균을 잡아먹고 NET을 냄',NeuM:'골수에서 다 자라 혈액을 도는 호중구. 분절핵을 가짐',NeuI:'골수에서 덜 자란 채 나온 호중구(band 등). 감염·염증으로 급히 동원될 때 늘어남',NeuA:'혈액에 오래 머문 호중구. CXCR4가 올라가 골수 등으로 돌아가 제거됨',LDN:'밀도가 낮아 PBMC 층에 섞여 나오는 호중구. 염증·암·자가면역에서 늘어남',
+Gr:'호중구·호산구·호염기구를 한 패널로 함께 봄',Eos:'기생충 방어와 알레르기·천식 염증에 관여하는 과립구. IL-5에 의존',Baso:'혈액에서 가장 드문 과립구. IgE 수용체(FcεRI)를 갖고 히스타민·IL-4를 냄',Mast:'조직에 사는 세포. IgE로 활성화되면 탈과립해 알레르기 반응을 일으킴',
+M:'혈액을 도는 단핵 식세포. 조직으로 들어가 대식세포나 DC로 분화할 수 있음',Mc:'혈액 단핵구의 대부분(CD14++CD16−). 식작용과 염증 부위 유입이 주 역할',Mi:'CD14++CD16+ 단핵구. 항원 제시와 염증성 사이토카인 생산이 활발',Mn:'CD14+CD16++ 단핵구. 혈관 벽을 따라 순찰함',
+DC:'항원을 잡아 T세포에 제시하는 전문 항원제시세포',cDC1:'교차제시로 CD8 T세포를 활성화하는 DC. 항바이러스·항종양 면역에 중요',cDC2:'주로 CD4 T세포를 활성화하는 DC. cDC 가운데 수가 더 많음',pDC:'바이러스를 감지하면 I형 인터페론을 대량으로 내는 DC',
+MDSC:'암·만성 염증에서 늘어나 T세포 반응을 억제하는 미성숙 골수계 세포',MM:'단핵구 모양의 MDSC. 표지만으로는 단핵구와 가르기 어려워 억제 기능 확인이 필요',PMN:'호중구 모양의 MDSC. 표지만으로는 호중구와 가르기 어려워 억제 기능 확인이 필요',
+Mac:'조직에 사는 식세포. 죽은 세포·병원체 제거와 조직 항상성을 맡음',AM:'폐포 공간에 사는 대식세포. 계면활성제를 치우고 흡입한 입자를 가장 먼저 처리',IM:'폐 간질(폐포벽·기관지 주위)에 사는 대식세포. 면역 조절에 관여',Lung:'폐의 대식세포·호산구·호중구·단핵구를 한 패널로 함께 봄',My:'조직 대식세포. 래트에서는 CD68(ED1)·CD163(ED2)으로 봄',
+Mono:'래트 혈액 단핵구. CD43 발현으로 두 아형을 나눔',MoLo:'래트의 CD43lo His48hi 단핵구. 염증 때 조직으로 들어가는 쪽으로 봄(사람 classical에 대응)',MoHi:'래트의 CD43hi 단핵구. CD4를 발현(사람 non-classical에 대응)',
+T:'흉선에서 자란 림프구. TCR로 항원을 인식. CD4(도움)와 CD8(세포독성)로 나뉨',CD4:'도움 T세포. 사이토카인으로 B세포·대식세포·CD8 T세포를 도움',Tn:'아직 항원을 만난 적 없는 T세포. 림프절을 순환',Tcm:'림프절로 돌아가는 기억 T세포. 다시 자극받으면 빠르게 증식',Tem:'말초 조직을 도는 기억 T세포. 자극받으면 바로 효과 기능을 냄',Temra:'CD45RA를 다시 발현한 말단 분화 기억 T세포. 주로 CD8에서 보이고 세포독성이 강함',Tact:'최근 활성화된 T세포. 감염·백신·자가면역 때 늘어남',Tmem:'항원을 만난 적 있는 CD4 T세포. 래트에서는 CD45RC가 낮음',
+Th:'CD4 T세포의 기능별 아형을 케모카인 수용체로 한 번에 봄',Th1:'IFN-γ를 내는 CD4 T세포. 세포 안 병원체 방어를 도움',Th2:'IL-4·IL-5·IL-13을 내는 CD4 T세포. 기생충 방어와 알레르기에 관여',Th17:'IL-17을 내는 CD4 T세포. 점막의 세균·진균 방어와 자가면역에 관여',
+UT:'MHC-펩타이드가 아닌 항원을 인식하는 비전형 T세포(γδ T, MAIT)를 함께 봄',GD:'γδ TCR을 가진 T세포. 점막·피부에 많고 스트레스 받은 세포에 빠르게 반응',MAIT:'MR1에 실린 미생물 비타민 B 대사물을 인식하는 T세포. 점막·간에 많음',
+Tex:'만성 감염·종양에서 지속 자극으로 기능이 떨어진 T세포. PD-1 같은 억제 수용체를 발현',TexP:'TCF1을 유지해 스스로 재생되는 탈진 T세포. PD-1 차단 치료에 반응하는 집단',TexT:'전구 탈진 세포에서 나온 말단 세포. 억제 수용체가 많고 증식력이 낮음',
+Tfh:'B세포가 항체를 만들도록 돕는 CD4 T세포',cTfh:'혈액을 도는 Tfh 유사 세포(CXCR5+). 림프절 배중심 반응을 간접적으로 반영',Tph:'CXCR5 없이 염증 조직에서 B세포를 돕는 CD4 T세포. 자가면역에서 늘어남',
+CTL:'CD8 T세포. perforin·granzyme으로 감염세포와 종양세포를 죽임',Treg:'Foxp3를 발현해 면역 반응을 억제하고 자가면역을 막는 CD4 T세포',TRM:'혈액으로 돌아가지 않고 조직에 머무는 기억 T세포. 재감염 때 현장에서 먼저 반응',
+B:'항체를 만드는 림프구. BCR로 항원을 인식',Bn:'아직 항원을 만난 적 없는 성숙 B세포',Bm:'항원을 만난 뒤 남은 B세포. 다시 만나면 빠르게 형질세포로 분화',Btr:'골수에서 막 나온 미성숙 B세포. 성숙 naive B로 넘어가는 단계',PC:'항체를 대량으로 분비하는 B세포의 최종 분화 단계',PB:'증식하면서 항체를 내는 형질세포 전 단계. 감염·백신 뒤 혈액에서 잠깐 늘어남',AtB:'CD21이 낮고 CD11c·T-bet을 발현하는 B세포. 만성 감염·자가면역·노화에서 늘어남',ABC:'나이 든 마우스와 자가면역 모델에서 늘어나는 CD11c+T-bet+ B세포',
+NK:'미리 감작되지 않아도 감염세포·종양세포를 죽이는 선천 림프구',NKb:'사이토카인(IFN-γ)을 주로 내는 NK. 림프절에 많고 세포독성은 약함',NKd:'혈액 NK의 대부분. 세포독성이 강하고 CD16으로 항체 의존 살해(ADCC)를 함',ANK:'CMV 감염 뒤 늘어나 오래 유지되는 기억 유사 NK. NKG2C를 발현',
+ILC:'TCR·BCR 없이 사이토카인으로 활성화되는 조직 상주 림프구. Th 아형에 대응',ILC1:'IFN-γ를 내는 ILC (Th1에 대응)',ILC2:'IL-5·IL-13을 내는 ILC (Th2에 대응). 알레르기·천식과 기생충 방어에 관여',ILC3:'IL-17·IL-22를 내는 ILC (Th17에 대응). 장 점막 방어에 관여',
+Epi:'몸의 표면과 내강을 덮는 세포. 면역세포가 아니며 EpCAM을 발현',AT2:'폐 계면활성제를 만들고 손상 뒤 AT1로 분화하는 폐포 상피 전구세포',Endo:'혈관 안쪽을 덮는 세포. 백혈구가 조직으로 나가는 통로. CD31을 발현',Tu:'고형암의 종양세포. 면역세포(CD45+)와 내피세포를 뺀 뒤 봄'};
+SDESC.LungH='폐의 폐포대식세포·간질 대식세포·단핵구를 한 패널로 함께 봄';
+const SDX={hM:'M',mMac:'Mac',hMac:'LungH',rMy:'My',hPC:'PC'};
+const sdesc=id=>SDESC[SDX[id]||id.slice(1)]||'';
+const TNAME={wb:'전혈',pbmc:'PBMC',cells:'비장',bal:'BAL'};
+const trefAlt=id=>{const T=TREF[S.sp]||{};for(const k in T)if(T[k][id]&&k!==(S.smp||{}).type)return [TNAME[k]||k,T[k][id]];return null};
+
+function tgt(p){const m=p.m,pc=m.pct||{},ss=subs();if(!ss.length)return '';
+return '<section class="qs"><h3>세포 아형별 예상 수</h3><p class="note">아형이 시료 세포(전혈은 백혈구) 중 몇 %인지 넣으면 샘플당·튜브당 예상 수를 계산합니다. 드문 집단은 튜브당 예상 수가 모으려는 이벤트 수보다 충분히 많은지 확인하세요. 참고 범위는 건강한 성인(마우스는 6~12주 C57BL/6 비장·혈액) 정상값으로 계산한 값이라 질환·자극·개인차로 달라집니다. <b>근거</b>에 마우스를 올리면 계산식이 보여요.</p>'+(ss.some(s=>tref(s.id))?'<button class="chip" id="pc-ref" type="button" style="margin:4px 0 8px">비어 있는 칸에 참고 하한값 넣기</button>':'')+'<div class="scroll"><table class="mt"><thead><tr><th>세포 아형</th><th>참고 범위</th><th>시료 중 비율</th><th>샘플당 예상</th><th>튜브당 예상</th></tr></thead><tbody>'+ss.map(s=>{const v=pc[s.id],has=v!=null&&v!=='';const r=tref(s.id);return '<tr><td>'+esc(shortN(s.name))+'</td><td class="note">'+(r?(r[4]?'≤'+r[1]:r[0]===r[1]?'약 '+r[0]:r[0]+'~'+r[1])+'% <a href="'+r[3]+'" target="_blank" rel="noopener" title="'+esc(r[2])+'">근거</a>':(()=>{const a=trefAlt(s.id);return a?'<span title="'+esc(a[1][2])+'">이 시료 자료 없음 · 참고: '+a[0]+' 기준 '+(a[1][0]===a[1][1]?'약 '+a[1][0]:a[1][0]+'~'+a[1][1])+'% <a href="'+a[1][3]+'" target="_blank" rel="noopener">근거</a></span>':(((S.smp||{}).type==='line')?'세포주는 해당 없음':'자료 없음')})())+'</td><td><span class="sfi"><input type="number" id="pc-'+s.id+'" value="'+(has?v:'')+'" min="0" max="100" step="any" class="uli" aria-label="'+esc(shortN(s.name))+' 비율 %"><em>%</em></span></td><td><b>'+(has?fx(p.per*v/100):'-')+'</b></td><td><b>'+(has?fx(m.cpt*v/100):'-')+'</b></td></tr>'}).join('')+'</tbody></table></div></section>'}
+function v5(){
+if(S.sig!==sig()||!S.tubes.length)buildTubes();
+const p=plan(),m=p.m;
+const st=!m.amt?['','보유량을 1단계에서 입력하세요']:p.ok?(p.tight?['tight','빠듯함']:['ok','가능']):['hard','부족'];
+const fl=fmoList();
+const sel=(id,v,opts)=>'<select id="'+id+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+const tips=[];
+if(!p.ok||p.tight){
+if(m.comp==='cells')tips.push('단일 염색 보정 대조군을 보정용 비드로 바꾸면 세포 '+fx((p.cols-1)*m.cpt)+'개 정도를 아낄 수 있어요. 다만 비드로만 보정하면 완전 염색 시료에서 보정 오류가 없는지 꼭 확인하세요.');
+const on=fl.filter(f=>f.on);if(on.length)tips.push('FMO를 발현이 낮거나 변동하는 마커 위주로 줄이세요. 지금 '+on.length+'개 선택됨 (아래에서 끌 수 있음).');
+{const io=isoList().filter(f=>f.on);if(io.length)tips.push('Isotype 대조군 '+io.length+'개를 줄이세요. 양성 경계는 FMO로 정하고, isotype은 비특이 결합이 걱정되는 마커에만 남기세요.')}
+if(m.src==='each')tips.push('대조군을 샘플마다 만들지 말고, 남는 시료를 모아 한 번만 만드세요.');
+if(isFinite(p.maxCpt)&&p.maxCpt<m.cpt)tips.push('튜브당 세포 수를 최대 '+fx(p.maxCpt)+'개로 낮추면 실험 튜브는 맞출 수 있어요. 드문 집단은 이벤트가 부족해질 수 있으니 목표 집단 비율로 다시 확인하세요.');
+tips.push('3단계에서 마커 수가 적은 전략을 고르거나, 2단계에서 Group 묶음을 바꿔 튜브 수를 줄이세요.')}
+const gw=m.type==='pbmc'&&subs().some(x=>x.g==='과립구')?'<p class="hard">PBMC는 밀도 분리 과정에서 과립구가 대부분 빠집니다. 과립구 아형을 보려면 전혈이나 저밀도 호중구(LDN) 전략을 쓰세요.</p>':'';
+return '<h2>5. 샘플 계획</h2>'+gw+'<p>1단계의 보유량과 4단계의 Group·마커, 아래 대조군 선택으로 필요한 세포 수를 계산합니다.</p>'+
+smpForm()+
+'<section class="qs"><h3>실험 조건</h3><div class="sgrid">'+
+sciIn('cpt',m.cpt,'튜브당 세포 수','개')+
+'<label class="sf"><span>처리 후 회수율</span><span class="sfi"><input type="number" id="sm-rec" value="'+m.rec+'" min="1" max="100"><em>%</em></span></label>'+
+'<label class="sf"><span>단일 염색 보정 대조군</span>'+sel('sm-comp',m.comp,[['beads','보정용 비드 (세포 절약)'],['cells','세포']])+'</label>'+
+'<label class="sf"><span>대조군 만드는 방식</span>'+sel('sm-src',m.src,[['pool','한 번만 (남는 시료를 모아서)'],['each','샘플마다']])+'</label></div>'+
+'<p class="note">튜브당 세포 수는 실험마다 정해야 합니다. 항체 제품 안내도 test당 세포 수를 실험으로 정하라고 하며, 범위가 10⁵~10⁸개로 넓습니다. 회수율은 용혈·세척·고정 중 잃는 비율을 감안해 직접 넣으세요.</p></section>'+
+'<div class="sum"><div><b class="'+st[0]+'">'+st[1]+'</b>판정</div><div><b>'+fx(p.needS)+'</b>샘플당 실험 튜브 '+p.tubes*m.cond+'개 몫</div><div><b>'+fx(p.per)+'</b>샘플당 보유 추정</div><div><b>'+fx(p.ctrl)+'</b>대조군 '+p.nC+'튜브'+(m.src==='each'?' × 샘플 '+m.n:'')+'</div><div><b>'+fx(p.total)+'</b>전체 필요 / 보유 '+fx(p.have)+'</div></div>'+
+'<p class="note">대조군 내역: '+p.parts.map(x=>esc(x[0])+' '+x[1]+'튜브').join(' · ')+(S.sp!=='rat'&&m.type==='wb'?' · 전혈 기준 튜브당 약 '+fx(m.cpt/(m.y||1))+' '+esc(p.t.u)+' 필요':'')+'</p>'+
+tgt(p)+(tips.length?'<section class="qs"><h3>모자랄 때 줄이는 방법</h3><ul class="warn">'+tips.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>':'')+
+'<section class="qs"><h3>FMO 넣을 마커</h3><p class="note">추천 순위대로 놓았습니다. 발현이 낮음, 자극에 따라 변동, 모름, 중간, 높음 순서이고, 순위가 같으면 Group 순서를 따릅니다. 기본으로 낮음·변동·모름 마커를 골라 두었습니다. 원칙은 색마다 하나씩이지만, 샘플이 모자라면 경계가 애매한 마커부터 남기세요.</p>'+
+'<div class="chips">'+fl.slice().sort((a,b)=>(isInt(b.name)-isInt(a.name))||(FR[a.lv]??2)-(FR[b.lv]??2)||a.tube-b.tube).map((f,i)=>'<label class="chip'+(f.on?' on':'')+'"><input type="checkbox" id="fm-'+esc(f.key)+'"'+(f.on?' checked':'')+'> <span style="font-size:13px;font-weight:700">'+(i+1)+'위</span> Group '+(f.tube+1)+' · '+esc(f.name)+' <span class="note">('+LV[f.lv]+')</span></label>').join('')+'</div>'+
+'</section><section class="qs"><h3>Isotype 대조군 넣을 마커</h3><p class="note">Isotype 대조군은 그 항체만 같은 숙주·아이소타입(IgG1·IgG2a 등)·색소의 isotype 항체로 바꾼 튜브입니다. Fc 수용체 같은 비특이 결합을 확인하는 용도이고, 양성 경계를 정할 때 FMO를 대신하지는 못합니다. 그래서 기본으로는 고르지 않았어요. 하나 고를 때마다 대조군이 1튜브 늘어납니다. 아이소타입은 제품 데이터시트에서 확인하세요.</p>'+
+'<div class="chips">'+isoList().map(f=>'<label class="chip'+(f.on?' on':'')+'"><input type="checkbox" id="is-'+esc(f.key)+'"'+(f.on?' checked':'')+'> Group '+(f.tube+1)+' · '+esc(f.name)+' <span class="note">('+(f.host?esc(f.host)+' 숙주':'숙주 확인')+(f.f?' · '+esc(f.f):'')+')</span></label>').join('')+'</div>'+
+'</section>'+bar(4,6,'항체 mix 표')}
+function isoList(){const [m]=smp();const out=[];(S.tubes||[]).forEach((tb,i)=>tb.markers.forEach(x=>{if(x.name===LIVE)return;const key=i+'|'+x.name;out.push({key,tube:i,name:x.name,f:x.f,host:hostOf(x),on:!!(m.iso&&m.iso[key])})}));return out}
+
+
+/* 6단계: 항체 mix 표 */
+function mx(){if(!S.mix)S.mix={fmt:'tube',vol:100,over:10,ul:{}};return S.mix}
+const isBri=f=>/^(BV|BUV|BB)/.test(f||'');
+const ceilT=n=>n;
+const r1=v=>Math.round(v*10)/10;
+function mixData(){const X=mx(),[m]=smp(),fl=fmoList();
+const nS=m.n*m.cond;const steps=[];const ab={};const seenComp=new Set();
+const ulOf=x=>X.ul[x.name]!=null?X.ul[x.name]:5;
+(S.tubes||[]).forEach((tb,i)=>{
+const fms=fl.filter(f=>f.on&&f.tube===i).map(f=>f.name);const iss=isoList().filter(f=>f.on&&f.tube===i).map(f=>f.name);
+const grp=[['live','생존 염색 (단백질 없는 PBS에서 먼저)',x=>x.name===LIVE],
+['ind1','간접 염색 1차 항체',x=>x.ind&&x.name!==LIVE],
+['surf','표면 직접 표지 항체',x=>!x.ind&&x.name!==LIVE&&(x.loc||'s')==='s'],
+['ic','세포내 (고정·투과 후)',x=>!x.ind&&x.name!==LIVE&&(x.loc||'s')!=='s']];
+grp.forEach(([k,lab,fn])=>{const list=tb.markers.filter(fn);if(!list.length)return;
+const tests=nS+fms.filter(n=>list.some(x=>x.name===n)).length*0;
+const rows=list.map(x=>{const u=ulOf(x);const fmoIn=fms.filter(n=>n!==x.name).length;const isoIn=iss.filter(n=>n!==x.name).length;
+const compT=(m.comp==='cells'||x.name!==LIVE)&&x.f&&!seenComp.has(x.f)?1:0;if(compT)seenComp.add(x.f);
+const totTests=nS+fmoIn+isoIn+compT;
+const a=ab[x.name+'|'+(x.f||'')]=ab[x.name+'|'+(x.f||'')]||{name:x.name,f:x.f,ind:x.ind,host:x.host,u,t:0};a.t+=totTests;
+return{x,u,main:r1(u*ceilT(nS,X.over)),fmoIn,compT}});
+const sumU=rows.reduce((q,r)=>q+r.u,0);
+const bsb=k!=='live'&&list.filter(x=>isBri(x.f)).length>=2?50:0;
+steps.push({i,k,lab,rows,tests:ceilT(nS,X.over),sumU,bsb,buf:X.vol-sumU-bsb});
+if(k==='ind1'){const hs=[...new Set(list.map(x=>x.host))];steps.push({i,k:'ind2',lab:'간접 염색 2차 항체',sec:list.map(x=>({name:x.name,host:x.host,f:x.f})),tests:ceilT(nS,X.over)})}});
+});
+const nG=(S.tubes||[]).length,fmoN=fl.filter(f=>f.on).length,isoN=isoList().filter(f=>f.on).length;
+const ms=(S.tubes||[]).flatMap(x=>x.markers);const cols=new Set(ms.filter(x=>x.f).map(x=>x.f));
+const compCells=m.comp==='cells'?cols.size:(ms.some(x=>x.name===LIVE)?1:0),compBeads=m.comp==='cells'?0:cols.size-(ms.some(x=>x.name===LIVE)?1:0);
+const sec=ms.filter(x=>x.ind).length;
+const cells=nG*nS+1+compCells+fmoN+isoN+sec;
+return{X,m,nS,steps,ab:Object.values(ab),nG,fmoN,isoN,compCells,compBeads,sec,cells,all:cells+compBeads}}
+function matrix(d){const T=S.tubes||[],fl=fmoList().filter(f=>f.on),m=d.m;const key=x=>x.name+'|'+(x.f||'');
+const cols=[],ck={};T.forEach(tb=>tb.markers.forEach(x=>{const k=key(x);if(ck[k])return;ck[k]=1;const f=fb(x.f);cols.push({k,name:x.name,f:x.f,l:f?eff(f):999,em:f?f.em:999})}));
+cols.sort((a,b)=>a.l-b.l||a.em-b.em);const rows=[{lab:'미염색',sub:'',n:1,on:{}}];
+T.forEach((tb,i)=>{const on={};tb.markers.forEach(x=>on[key(x)]='●');rows.push({lab:'Group '+(i+1)+' 샘플 염색',sub:'샘플 '+m.n+' × 조건 '+m.cond,n:d.nS,on})});
+fl.forEach(f=>{const tb=T[f.tube];if(!tb)return;const on={};tb.markers.forEach(x=>on[key(x)]=x.name===f.name?'–':'●');rows.push({lab:'FMO − '+f.name,sub:'Group '+(f.tube+1),n:1,on})});
+isoList().filter(f=>f.on).forEach(f=>{const tb=T[f.tube];if(!tb)return;const on={};tb.markers.forEach(x=>on[key(x)]=x.name===f.name?'iso':'●');rows.push({lab:'Isotype − '+f.name,sub:'Group '+(f.tube+1),n:1,on})});
+const seen=new Set();T.forEach(tb=>tb.markers.forEach(x=>{if(!x.f||seen.has(x.f))return;seen.add(x.f);rows.push({lab:'단일 염색 · '+x.f,sub:(m.comp==='cells'||x.name===LIVE)?'세포':'비드',n:1,on:{[key(x)]:'●'}})}));
+T.forEach((tb,i)=>tb.markers.filter(x=>x.ind).forEach(x=>rows.push({lab:'2차 항체만 · '+x.name,sub:'Group '+(i+1),n:1,on:{[key(x)]:'2차'}})));
+return{cols,rows}}
+function mtxHtml(d,unit){const {cols,rows}=matrix(d);const sum=rows.reduce((q,r)=>q+r.n,0);
+return '<section class="qs"><h3>'+unit+'별 구성표</h3><p class="note">가로는 채널(색소)과 마커 항체, 세로는 '+unit+'입니다. ●는 그 '+unit+'에 넣는 항체, –는 FMO에서 뺀 항체, 2차는 2차 항체만 넣는다는 뜻이고, iso는 그 항체 대신 isotype 항체를 넣는다는 뜻입니다. 개수는 같은 구성으로 만드는 '+unit+' 수예요.</p>'+
+'<div class="scroll"><table class="mt mtx"><thead><tr><th>'+unit+'</th><th>개수</th>'+cols.map(c=>'<th>'+esc(c.f||'-')+'<span style="display:block;font-weight:400;color:var(--ink)">'+esc(c.name)+'</span></th>').join('')+'</tr></thead><tbody>'+
+rows.map(r=>'<tr><td>'+esc(r.lab)+(r.sub?'<span class="note" style="display:block">'+esc(r.sub)+'</span>':'')+'</td><td><b>'+r.n+'</b></td>'+cols.map(c=>{const v=r.on[c.k];return '<td class="'+(v==='●'?'on':'')+'">'+(v||'')+'</td>'}).join('')+'</tr>').join('')+
+'<tr class="tot"><td><b>합계</b></td><td><b>'+sum+'</b></td>'+cols.map(()=>'<td></td>').join('')+'</tr></tbody></table></div></section>'}
+function v6(){
+if(S.sig!==sig()||!S.tubes.length)buildTubes();
+const d=mixData(),X=d.X;
+const wells=d.all,plates=Math.ceil(wells/96);
+const opt=(id,v,o)=>'<select id="'+id+'">'+o.map(q=>'<option value="'+q[0]+'"'+(String(q[0])===String(v)?' selected':'')+'>'+q[1]+'</option>').join('')+'</select>';
+const cnt=[['Group 염색 (샘플 '+d.m.n+' × 조건 '+d.m.cond+' × Group '+d.nG+')',d.nG*d.nS],['미염색',1],['FMO',d.fmoN],['Isotype 대조군',d.isoN],['단일 염색 보정 (세포)',d.compCells],['단일 염색 보정 (비드)',d.compBeads],['2차 항체만 넣은 대조군',d.sec]].filter(r=>r[1]);
+const unit=X.fmt==='tube'?'튜브':'웰';
+const tbl=(head,rows)=>'<div class="scroll"><table class="mt"><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+const stepHtml=d.steps.map(st=>{
+if(st.k==='ind2')return '<div class="mixc"><h4>Group '+(st.i+1)+' · '+st.lab+' · '+st.tests+'회분</h4><p class="note">1차 항체를 씻어 낸 뒤 넣습니다. 2차 항체 농도는 제품 안내와 적정으로 정하세요.</p><ul>'+st.sec.map(q=>'<li>'+esc(q.name)+': anti-'+esc(q.host)+' IgG'+(q.f?'-'+esc(q.f):'')+'</li>').join('')+'</ul></div>';
+const rows=st.rows.map(r=>'<tr><td>'+esc(r.x.name)+(r.x.f?' · '+esc(r.x.f):'')+'</td><td><input type="number" id="ul-'+esc(r.x.name)+'" value="'+r.u+'" min="0" step="0.5" class="uli" aria-label="'+esc(r.x.name)+' 1회당 μL"></td><td><b>'+r.main+'</b></td></tr>');
+if(st.k!=='live'){if(st.bsb)rows.push('<tr><td>Brilliant Stain Buffer</td><td>'+st.bsb+'</td><td><b>'+r1(st.bsb*st.tests)+'</b></td></tr>');
+rows.push('<tr><td>1회 분주량 (mix 합계)</td><td>'+r1(st.sumU+st.bsb)+'</td><td><b>'+r1((st.sumU+st.bsb)*st.tests)+'</b></td></tr>')}
+return '<div class="mixc"><h4>Group '+(st.i+1)+' · '+esc(st.lab)+' · '+st.tests+'회분</h4>'+tbl(['항체 · 색소','1회당 μL','mix에 넣을 μL'],rows)+
+(st.k==='live'?'<p class="note">생존 염색은 제품 안내 희석비로 단백질·아자이드 없는 PBS에 따로 만드세요.</p>':'<p class="note">세포 현탁액 '+X.vol+' μL가 든 각 '+unit+'에 mix를 '+r1(st.sumU+st.bsb)+' μL씩 넣어, 최종 약 '+r1(X.vol+st.sumU+st.bsb)+' μL에서 염색합니다.'+(st.bsb?' Brilliant 색소가 2개 이상이라 BD 안내대로 Brilliant Stain Buffer를 1회 50 μL 넣었어요. 부피가 부족하면 1회 10 μL인 Brilliant Stain Buffer Plus를 쓸 수 있습니다.':'')+(st.rows.some(r=>/^Lin/.test(r.x.name))?' Lin 채널은 항체 여러 개를 같은 색으로 묶은 것이라 각각 따로 계산해 넣으세요.':'')+'</p>')+'</div>'}).join('');
+const abRows=d.ab.map(a=>'<tr><td>'+esc(a.name)+'</td><td>'+esc(a.f||'-')+(a.ind?' (간접 1차)':'')+'</td><td>'+a.t+'</td><td><b>'+r1(a.u*ceilT(a.t,X.over))+'</b></td></tr>');
+return '<h2>6. 항체 mix 표</h2><p>4단계 Group과 5단계 샘플·대조군을 바탕으로 염색 형식, '+unit+' 수, 항체 master mix 부피를 계산합니다.</p>'+
+'<div class="sgrid"><label class="sf"><span>염색 형식</span>'+opt('mx-fmt',X.fmt,[['tube','튜브 (FACS 튜브)'],['plate','96-well plate']])+'</label>'+
+'<label class="sf"><span>세포 현탁액 부피 (튜브·웰당)</span><span class="sfi"><input type="number" id="mx-vol" value="'+X.vol+'" min="1"><em>μL</em></span></label>'+
+'</div>'+
+'<p class="note">항체 1회당 μL 기본값 5는 BioLegend 시험용(test) 제품의 일반 권장량(100 μL 염색 부피 기준)이에요. 제품마다 다르니 데이터시트와 적정 결과로 바꾸세요.</p>'+
+'<div class="sum"><div><b>'+wells+'</b>필요한 '+unit+' 수</div>'+(X.fmt==='plate'?'<div><b>'+plates+'</b>96-well plate 수</div>':'')+'<div><b>'+d.nG+'</b>Group 수</div><div><b>'+d.ab.length+'</b>항체 종류</div></div>'+
+mtxHtml(d,unit)+tbl([unit+' 용도','개수'],cnt.map(r=>'<tr><td>'+esc(r[0])+'</td><td><b>'+r[1]+'</b></td></tr>'))+
+(X.fmt==='plate'?'<p class="note">플레이트는 '+wells+'웰을 씁니다'+(wells>96?' ('+plates+'장)':'')+'. 비드 보정 대조군도 같은 플레이트에 넣는 것으로 계산했어요. 웰당 최대 부피는 쓰시는 플레이트 사양을 확인하세요.</p>':'')+
+'<section class="qs"><h3>Master mix (샘플 염색용)</h3><p class="note">샘플 '+d.nS+'개분(샘플 × 조건)입니다. FMO와 단일 염색 대조군은 아래 전체 필요량에 포함했고, FMO는 해당 항체만 빼고 따로 만드세요.</p>'+stepHtml+'</section>'+
+'<section class="qs"><h3>항체별 전체 필요량</h3><p class="note">샘플 염색 + 그 항체가 들어가는 FMO·Isotype 대조군 + 단일 염색 보정 1회를 합친 횟수만큼의 양입니다. 재고와 비교하세요.</p>'+
+tbl(['마커','색소','횟수','필요 μL'],abRows)+'</section>'+
+'<div class="bar"><button id="mx-copy">표 전체 복사</button></div><p class="note" id="msg" aria-live="polite"></p>'+
+bar(5,0)}
+
+const NAV=['종·세포 아형','장비·채널','Gating 전략','패널·항체','샘플 계획','항체 mix'];
+function nav(){
+$('steps').innerHTML=NAV.map((n,i)=>'<button id="go'+(i+1)+'" class="'+(S.step===i+1?'on':'')+'"'+(i>0&&!S.subs.length?' disabled':'')+'><b>'+(i+1)+'단계</b><span>'+n+'</span></button>').join('')}
+function bar(prev,next,nextLabel){return '<div class="bar">'+(prev?'<button id="go'+prev+'">이전</button>':'')+(next?'<button class="main" id="go'+next+'"'+(S.subs.length?'':' disabled')+'>'+(nextLabel||'다음')+'</button>':'')+'</div>'}
+
+/* 관심 마커 */
+const TLRL=[['TLR1','s'],['TLR2','s'],['TLR3','c'],['TLR4','s'],['TLR5','s'],['TLR6','s'],['TLR7','c'],['TLR8','c'],['TLR9','c'],['TLR10','s']];
+const TLRH={TLR1:'거의 모든 백혈구',TLR2:'단핵구·DC·호중구·비만세포',TLR4:'단핵구·대식세포·DC·호중구',TLR5:'단핵구에서 가장 높음',TLR6:'B세포에서 높음',TLR10:'B세포에서 높음, pDC는 약함',TLR3:'엔도솜 (DC 등)',TLR7:'엔도솜 (pDC·B세포·단핵구)',TLR8:'엔도솜',TLR9:'엔도솜 (pDC·B세포)'};
+function intForm(){const I=S.ints||[],ss=subs();
+const q=TLRL.filter(t=>!(S.sp==='mouse'&&t[0]==='TLR10'));
+const lvO=v=>Object.keys(LV).map(k=>'<option value="'+k+'"'+(k===v?' selected':'')+'>발현 '+LV[k]+'</option>').join('');
+const lcO=v=>Object.keys(LOC).map(k=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+LOC[k]+'</option>').join('');
+return '<h3>관심 마커 (꼭 보고 싶은 마커)</h3><p class="note">아형 전략과 별도로 꼭 넣을 마커입니다. 채널이 모자라도 끝까지 남기고, 밝은 색소와 FMO를 먼저 받습니다.</p>'+
+'<p class="note" style="margin:6px 0">빠른 추가 · TLR (위치는 표면: TLR1·2·4·5·6·10, 세포 안: TLR3·7·8·9)'+(S.sp==='mouse'?'. 마우스 TLR10은 기능하지 않는 위유전자라 뺐습니다':'')+'</p>'+
+'<div class="chips">'+q.map(t=>'<button class="chip'+(I.some(x=>x.name===t[0])?' on':'')+'" id="qk-'+t[0]+'" title="'+esc(TLRH[t[0]]||'')+'">'+t[0]+'</button>').join('')+'</div>'+
+'<div class="addf" style="margin-top:10px"><input type="text" id="im-name" placeholder="마커 이름"><select id="im-lv" aria-label="발현량">'+lvO('unk')+'</select><select id="im-loc" aria-label="위치">'+lcO('s')+'</select><button id="im-add">추가</button></div>'+
+(I.length?'<div style="display:grid;gap:8px;margin-top:10px">'+I.map((x,i)=>'<div class="mixc"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(x.name)+'</b>'+(TLRH[x.name]?'<span class="note">주로 '+esc(TLRH[x.name])+'</span>':'')+
+'<select id="im-v-'+i+'" aria-label="발현량" style="width:auto">'+lvO(x.lv)+'</select><select id="im-l-'+i+'" aria-label="위치" style="width:auto">'+lcO(x.loc)+'</select><button id="im-d-'+i+'" aria-label="'+esc(x.name)+' 삭제" style="margin-left:auto">×</button></div>'+
+(ss.length?'<p class="note" style="margin:6px 0 4px">어느 아형에서 볼까요? (아무것도 안 고르면 선택한 모든 아형)</p><div class="chips">'+ss.map(s=>{const on=(x.subs||[]).includes(s.id);return '<label class="chip'+(on?' on':'')+'"><input type="checkbox" id="im-s-'+i+'-'+s.id+'"'+(on?' checked':'')+'> '+esc(shortN(s.name))+'</label>'}).join('')+'</div>':'<p class="note">세포 아형을 고르면 붙일 곳을 정할 수 있어요.</p>')+'</div>').join('')+'</div>':'')}
+function v1(){
+const list=SUB[S.sp];
+return '<h2>1. 대상 종과 세포 아형</h2>'+
+'<section class="qs"><h3>대상 종 (시료가 어느 종인지)</h3><p class="note">항체가 반응해야 할 종입니다. 항체를 만든 동물(숙주)과는 다르며, 숙주는 4단계에서 클론별로 보여 줍니다.</p>'+
+'<div class="chips">'+[['human','Human'],['mouse','Mouse'],['rat','Rat']].map(([k,n])=>'<label class="chip'+(S.sp===k?' on':'')+'"><input type="radio" name="sp" id="sp-'+k+'"'+(S.sp===k?' checked':'')+'> '+n+'</label>').join('')+'</div>'+
+'</section><section class="qs"><h3>분석할 세포 아형 (여러 개 선택 가능)</h3>'+
+(()=>{const gOf=s=>s.g.replace(' (최근 연구 동향)',''),kids=r=>list.filter(k=>k.fine===r.id),
+chip=s=>'<label class="chip'+(S.subs.includes(s.id)?' on':'')+'" title="'+esc(sdesc(s.id))+'" data-sd="'+s.id+'"><input type="checkbox" id="sb-'+s.id+'"'+(S.subs.includes(s.id)?' checked':'')+'> '+esc(s.name)+'</label>',
+lin=s=>{const k=s.id.slice(1);return /^A?NK/.test(k)?'NK세포':/^(B|PC|AtB|ABC)/.test(k)?'B세포':/^ILC/.test(k)?'선천 림프구 (ILC)':'T세포'},
+sec=rs=>{const w=rs.filter(r=>kids(r).length),o=rs.filter(r=>!kids(r).length);return w.map(r=>'<div class="fam"><div class="chips">'+chip(r)+'</div><div class="chips kid">'+kids(r).map(chip).join('')+'</div></div>').join('')+(o.length?'<div class="chips"'+(w.length?' style="margin-top:8px"':'')+'>'+o.map(chip).join('')+'</div>':'')};
+return [...new Set(list.map(gOf))].map(g=>{const rs=list.filter(s=>gOf(s)===g&&!list.some(p=>p.id===s.fine));
+return '<p class="grp">'+esc(g)+'</p>'+(g==='림프구'?['T세포','B세포','NK세포','선천 림프구 (ILC)'].filter(l=>rs.some(r=>lin(r)===l)).map(l=>'<p class="lin">'+l+'</p>'+sec(rs.filter(r=>lin(r)===l))).join(''):sec(rs))}).join('')})()+
+'<p class="note" id="sdBox" aria-live="polite" style="margin-top:12px;min-height:1.5em;border-left:4px solid var(--blue);padding-left:8px">'+(S.sdLast&&list.some(q=>q.id===S.sdLast)?'<b>'+esc(shortN(list.find(q=>q.id===S.sdLast).name))+'</b> · '+esc(sdesc(S.sdLast)):'아형에 마우스를 올리거나 누르면 세포 특징이 한 줄로 여기에 나옵니다.')+'</p>'+
+'<div class="bar" style="margin-top:12px"><button id="subClr"'+(S.subs.length?'':' disabled')+'>선택 초기화</button><button id="undo">되돌리기</button></div><p class="note" style="margin-top:10px">'+(S.subs.length?S.subs.length+'개 선택됨. 채널이 허락하면 한 Group으로 묶고, 넘치면 Group을 나눕니다.':'하나 이상 고르세요.')+'</p>'+
+'</section><section class="qs">'+intForm()+'</section>'+smpForm()+bar(0,2)}
+function v2(){
+const cp=chPairs(),hk=new Set(cp.filter(p=>p.k==='hard').flatMap(p=>[p.a.k,p.b.k])),wk=new Set(cp.filter(p=>p.k==='warn').flatMap(p=>[p.a.k,p.b.k]));
+const ws=[...new Set([355,405,488,561,640,...S.lasers])].sort((a,b)=>a-b);
+return '<h2>2. 장비 레이저와 채널</h2>'+
+'<p>장비 사양서를 보며 차례로 고르세요. 사양서의 채널 이름은 대개 그 채널로 읽는 대표 형광색소 이름(예: FITC, PE, APC)입니다.</p>'+
+'<section class="qs"><h3>⓪ 장비 모델에서 고르기</h3><p class="note">많이 쓰는 장비의 표준 구성입니다. 같은 모델도 구매 옵션에 따라 다르니, 고른 뒤 아래 ①~③을 실제 사양서와 맞춰 보세요. 스펙트럼 장비(Cytek Aurora 등)와 LSRFortessa·FACSymphony처럼 맞춤 구성 장비는 직접 고르세요.</p>'+
+'<select id="ins"><option value="">직접 고르기</option>'+INS.map((x,i)=>'<option value="'+i+'"'+(S.ins===x.n?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select>'+
+(INS.find(x=>x.n===S.ins)?(()=>{const x=INS.find(q=>q.n===S.ins);return '<p class="note" style="margin-top:6px">'+(x.note?esc(x.note)+' ':'')+'근거: <a href="'+x.src+'" target="_blank" rel="noopener">구성 자료</a></p>'})():'')+
+(()=>{const g=geo(),x=INS.find(q=>q.n===S.ins);const msg=g==='sep'?'PE-Cy7과 APC-Cy7처럼 레이저가 다르고 발광이 겹치는 색소도 함께 쓸 수 있어요 (보정은 필요).':g==='col'?'레이저가 다르더라도 발광이 겹치는 색소(PE-Cy7 ↔ APC-Cy7 등)는 함께 쓸 수 없어요. 4단계에서 충돌로 표시됩니다.':'모르면 PE-Cy7 ↔ APC-Cy7 같은 조합을 주의로 표시합니다. 장비 사양서의 Laser configuration 항목을 확인해 고르세요.';
+return '<div class="mixc" style="margin-top:10px"><b>레이저 배치</b> <select id="geo" style="width:auto;margin-left:8px">'+Object.keys(GEOL).map(k=>'<option value="'+k+'"'+(k===g?' selected':'')+'>'+GEOL[k]+'</option>').join('')+'</select><p class="note" style="margin:6px 0 0"><b class="'+(g==='sep'?'ok':g==='col'?'hard':'')+'">'+(g==='sep'?'괜찮음':g==='col'?'주의 필요':'확인 필요')+'</b> · '+msg+(x&&x.geo===g&&x.gsrc?' <a href="'+x.gsrc+'" target="_blank" rel="noopener">배치 근거</a>':'')+(x&&x.geo==='?'?' '+esc(x.n.split(' (')[0])+'의 레이저 배치는 공개 자료로 확인하지 못했어요.':'')+'</p></div>'})()+
+'</section>'+(()=>{const sel=S.fp||[],miss=sel.filter(n=>{const k=(FP.find(f=>f[0]===n)||[])[1];return !S.on.includes(k)});
+return '<section class="qs"><h3>⓪ 세포가 이미 내는 형광이 있나요? <span class="note" style="font-weight:400">(형광단백질 형질주입·리포터 세포주)</span></h3><div class="chips">'+FP.map(f=>'<label class="chip'+(sel.includes(f[0])?' on':'')+'"><input type="checkbox" id="fp-'+FP.indexOf(f)+'"'+(sel.includes(f[0])?' checked':'')+'> '+esc(f[0])+' <span class="note">→ '+esc(CH.find(c=>c.k===f[1]).d[0])+' 채널</span></label>').join('')+'</div>'+
+(sel.length?'<div class="mixc" style="margin-top:8px"><p class="note" style="margin:0">고른 형광단백질이 쓰는 채널은 항체에 배정하지 않습니다 (아래 채널 목록에 "사용 중"으로 표시).</p><ul class="note" style="margin:6px 0 0;padding-left:18px">'+
+(miss.length?'<li class="hard">'+esc(miss.join(', '))+'가 쓰는 채널이 아래에서 꺼져 있어요. 형광단백질을 보려면 그 채널을 켜 두세요.</li>':'')+
+'<li>대조군: 형광단백질이 없는 같은 세포(음성)와 항체 없이 형광단백질만 있는 세포(보정용 단일 양성)가 필요해요.</li>'+
+'<li>고정은 저농도 파라포름알데히드(PFA)로. 메탄올·에탄올 투과는 형광단백질을 변성시키거나 새어 나가게 해 신호가 약해지거나 사라질 수 있어요. 세포 안 마커가 있으면 투과 조건을 먼저 확인하세요.</li>'+
+(sel.some(n=>/GFP|YFP/.test(n))?'<li>GFP·YFP는 밝으면 PE 채널로도 새어 들어가니 보정을 꼭 확인하세요. GFP와 YFP를 함께 쓰려면 510/10·540/30 같은 전용 필터가 필요해요.</li>':'')+
+'</ul></div>':'')})()+'</section>'+
+'<section class="qs"><h3>① 레이저는 몇 개인가요?</h3><div class="chips">'+PRE.map((p,i)=>'<button class="chip'+(p[1].length===S.lasers.length?' on':'')+'" id="pre'+i+'">레이저 '+p[0]+'</button>').join('')+'</div>'+
+'</section><section class="qs"><h3>② 어떤 레이저인가요?</h3><p class="note">개수에 맞춰 흔한 구성으로 골라 두었습니다. 장비와 다르면 눌러서 켜고 끄세요.</p>'+
+'<div class="chips">'+ws.map(w=>{const on=S.lasers.includes(w);return '<button class="chip chc'+(on?' on':'')+'" style="--c:'+wl(w)+'" id="lz'+w+'" aria-pressed="'+on+'"><span class="dot" style="background:var(--c);margin-right:0"></span>'+w+' nm'+(LN[w]?' '+LN[w]:'')+'</button>'}).join('')+'</div>'+
+'<div class="chips" style="margin-top:8px"><input type="number" id="newLz" min="300" max="850" placeholder="파장 nm (예: 633)" style="width:190px"><button id="addLz">다른 파장 추가</button></div>'+
+'</section><section class="qs"><h3>③ 레이저마다 어떤 채널이 있나요?</h3><p class="note">장비에 있는 채널만 남기고 나머지는 끄세요. 한 칸에 이름이 여럿이면 같은 채널로 읽는 색소들이라 그중 하나만 쓸 수 있습니다.</p>'+
+(S.lasers.length?fams().map(b=>{const cs=CH.filter(c=>chF(c)===b);return '<div class="sub" style="margin-top:12px;padding-top:12px"><b>'+S.lasers.filter(w=>fam(w)===b).join(' · ')+' nm 레이저</b> <span class="note">'+chOf(b)+'개 채널 선택</span><div class="chips" style="margin-top:8px">'+(cs.length?cs.map(c=>{const fo=fpOf(c.k);if(fo.length&&S.on.includes(c.k))return '<label class="chip" style="opacity:.75" title="형광단백질이 쓰는 채널이라 항체에 배정하지 않음"><input type="checkbox" id="cn-'+c.k+'" checked> '+c.d.map(esc).join(' · ')+' <b>→ '+esc(fo.join(', '))+' 사용 중</b></label>';const on=S.on.includes(c.k),cc=wl(fb(c.d[0]).em);return '<label class="chip chc'+(on?' on':'')+(on&&hk.has(c.k)?' cx':(on&&wk.has(c.k)?' cw':''))+'" style="--c:'+cc+'"><input type="checkbox" id="cn-'+c.k+'"'+(on?' checked':'')+'> <span class="dot" style="background:var(--c);margin-right:0"></span>'+c.d.map(esc).join(' · ')+(on&&hk.has(c.k)?' <span class="hard">충돌</span>':(on&&wk.has(c.k)?' <span class="hard" style="font-weight:400">주의</span>':''))+'</label>'}).join(''):'<span class="note">이 대역에 정리된 채널이 없습니다.</span>')+'</div></div>'}).join(''):'<p class="hard">레이저가 없습니다.</p>')+
+'</section>'+(cp.length?'<div class="plate"><h3>함께 켜면 주의할 채널</h3><ul class="warn">'+cp.map(p=>'<li class="'+(p.k==='hard'?'hard':'')+'">'+(p.k==='hard'?'충돌 · ':'주의 · ')+esc(p.a.d.join(' · '))+' ↔ '+esc(p.b.d.join(' · '))+': '+esc(p.m)+(p.k==='hard'?'. 한 패널에서는 둘 중 하나만 쓸 수 있습니다.':'. 함께 쓸 수는 있지만 보정 부담이 큽니다.')+'</li>').join('')+'</ul></div>':'')+
+'<div class="sum"><div><b>'+total()+'</b>전체 채널</div><div><b class="'+(usable()<total()?'hard':'')+'">'+usable()+'</b>동시에 쓸 수 있는 채널</div><div><b>'+avail().length+'</b>쓸 수 있는 형광색소</div><div><b>'+S.lasers.length+'</b>레이저</div></div>'+
+'<p class="note">633·637 nm는 640 nm, 375 nm는 355 nm, 532 nm는 561 nm 대역으로 묶어 계산합니다. 561 nm 대역이 없으면 PE 계열은 488 nm로 여기되는 것으로 봅니다. 목록에 없는 채널(예: BV570, BUV496)은 아직 넣지 않았습니다.</p>'+
+bar(1,3)}
+const gkey=g=>g.ids.join('+');
+const shortN=n=>n.split(' · ')[0].split(' (')[0].trim();
+const gLab=x=>[...new Set(String(x.about||'').split(' + ').map(shortN).filter(Boolean))].join(' + ');
+function trim(g,cap){const ms=[...g.set],gk=gkey(g),ex=(S.ex||{})[gk]||[],kp=(S.keep||{})[gk]||[];
+const pool=ms.filter(n=>!ex.includes(n));
+const ss=subs().filter(s=>g.ids.includes(s.id));
+const sc0=n=>{if(n===LIVE)return 1e6;if(isInt(n))return 5e5;let c=0,pos=99;ss.forEach(s=>{const i=strat(s).m.indexOf(n);if(i>=0){c++;pos=Math.min(pos,i)}});return c*100-pos},sc=n=>sc0(n)+(kp.includes(n)?1e5:0);
+const c=Math.max(cap,0),k=new Set(ms.slice().sort((a,b)=>sc0(b)-sc0(a)).slice(0,c).concat(kp.filter(n=>ms.includes(n))).filter((n,i,a)=>!ex.includes(n)&&a.indexOf(n)===i).sort((a,b)=>sc(b)-sc(a)).slice(0,c));return{keep:ms.filter(n=>k.has(n)),drop:ms.filter(n=>!k.has(n)),ex:ms.filter(n=>ex.includes(n)),rk:ms.slice().sort((a,b)=>sc0(b)-sc0(a))}}
+function fitBox(g,cap){if(g.set.size<=cap)return '';const r=trim(g,cap);
+const alt=subs().filter(s=>g.ids.includes(s.id)).map(s=>{const cur=strat(s).m.length,j=s.st.findIndex(x=>x.m.length<=cap&&x.m.length<cur);return j<0?'':esc(s.name)+'은(는) 아래 \''+esc(s.st[j].t)+'\'('+s.st[j].m.length+'색)을 고르면 줄이지 않고도 들어갑니다.'}).filter(Boolean);
+return '<div style="margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;display:grid;gap:6px"><b>채널 '+cap+'개에 맞춘 추천 패널'+(S.fit?' (4단계에 적용됨)':'')+'</b><span class="note">숫자는 남기는 우선순위이고, 그 순서대로 놓았습니다. 마커를 눌러 직접 빼거나 다시 넣을 수 있습니다. 넣은 마커가 채널을 넘으면 추천 순위가 낮은 마커가 대신 빠집니다. 직접 뺀 자리는 다른 마커로 채우지 않고 비워 둡니다.</span><div class="chips">'+r.rk.map((n,i)=>{const on=r.keep.includes(n);return '<button class="chip'+(on?' on':'')+'" data-g="'+esc(gkey(g))+'" data-mk="'+esc(n)+'" aria-pressed="'+on+'" title="'+esc(kw(n))+'"'+(on?'':' style="color:var(--mute);text-decoration:line-through"')+'><span style="font-size:13px;font-weight:700">'+(i+1)+'위</span> '+esc(n)+'</button>'}).join('')+'</div>'+
+'<span class="note">뺀 마커: '+(r.drop.map(n=>esc(n)+(r.ex.includes(n)?' (직접 뺌)':'')).join(', ')||'없음')+'. 여러 아형이 함께 쓰고 gating 순서 앞쪽에 오는 마커를 남기고, 뒤쪽 세분용 마커부터 뺐습니다. 뺀 마커로 나누던 집단은 이 Group에서 구분할 수 없으니 연구 목적에 맞는지 확인하세요.</span>'+
+(alt.length?'<span class="note">또는 '+alt.join(' ')+'</span>':'')+'</div>'}
+function v3(){
+const cap=usable(),gs=groups(),nT=gs.length;
+const gopt=i=>gs.map((_,k)=>k).concat(gs.length).map(k=>'<option value="'+k+'"'+(k===i?' selected':'')+'>'+(k<gs.length?'Group '+(k+1):'새 Group')+'</option>').join('');
+const u=new Set(subs().flatMap(s=>smk(s)));
+const dr={};if(S.fit)gs.forEach(g=>{if(g.set.size>cap){const r=trim(g,cap);g.ids.forEach(id=>{const s=subs().find(x=>x.id===id);dr[id]=s?r.drop.filter(n=>strat(s).m.includes(n)):[]})}});
+const SK='<s style="color:var(--red)">';
+const hasMk=(s,n)=>new RegExp('(^|[^A-Za-z0-9])'+n.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+'(?=high|low|int|dim|중간|\\+|−|-|\\s|$|[·,)/])').test(s);
+const lostOf=(p,d)=>{const lv=(d||[]).includes(LIVE),ds=(d||[]).filter(n=>n!==LIVE);if(!ds.length&&!lv)return '';const LT=lv?'생존 염색(Live/dead)이 빠져 죽은 세포를 gate로 걸러낼 수 없습니다. 죽은 세포에는 항체가 비특이적으로 붙고 자가형광도 높아 가짜 양성이 늘 수 있고, 고정한 시료는 FSC/SSC로도 구분이 어렵습니다.':'';if(!ds.length)return LT;const cl=p.split(/,\s*/).filter(c=>ds.some(n=>hasMk(c,n)));
+return (cl.length?esc(cl.join(' · '))+'. ':'')+'뺀 마커('+ds.map(esc).join(', ')+')로 나누던 구분은 이 Group에서 할 수 없습니다.'+(LT?' '+LT:'')};
+const effOf=(s,i,x,d)=>{d=d||[];const lv=d.includes(LIVE),ds=d.filter(n=>n!==LIVE),g=(GS[s.id]||[])[i]||'',txt=g+' '+x.p,L=[];
+ds.forEach(n=>{const q=n.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');let neg=0,pos=0;for(const r of txt.matchAll(new RegExp('(^|[^A-Za-z0-9])'+q+'(?:(high|low|int|dim|중간|\\+|−|-)|(?=\\s|$|[·,)/]))','g'))){const f=r[2]||'';if(f==='−'||f==='-')neg=1;else pos=1}
+const segs=g.split('→').flatMap(st=>st.split(' · ')).map(t=>t.trim()).filter(t=>t&&hasMk(t,n)),k=kw(n);
+let t='<b>'+esc(n)+'</b>'+(k?' ('+esc(k)+')':'')+': ';
+if(segs.length)t+='\''+segs.map(esc).join('\', \'')+'\' 단계를 할 수 없습니다. ';
+if(neg&&!pos)t+=esc(n)+'−로 빼던 세포가 gate에 섞일 수 있습니다.';else if(pos)t+=esc(n)+'로 확인하거나 나누던 집단을 이 Group에서는 구분할 수 없습니다.';else t+='gating 순서에 직접 나오지 않는 보조 마커라 세분 정보가 줄어듭니다.';L.push(t)});
+if(lv)L.push('<b>Live/dead</b>: 죽은 세포를 gate로 걸러낼 수 없습니다. 죽은 세포에는 항체가 비특이적으로 붙고 자가형광도 높아 가짜 양성이 늘 수 있습니다.');
+const keep=[];for(const st of g.split('→').map(t=>t.trim()).filter(Boolean)){const all=st.split(' · '),ps=all.filter(pt=>!(lv&&/^Live/.test(pt))&&!ds.some(n=>hasMk(pt,n)));if(ps.length)keep.push(ps.join(' · '));if(all.some(pt=>ds.some(n=>hasMk(pt,n))))break}
+return{lines:L,now:g&&keep.length?esc(keep.join(' → ')):''}};
+const DEF={hCTL:['CD3','CD8'],mCTL:['CD3e','CD8a'],hT:['CD3'],mT:['CD3e'],rT:['CD3'],hTh:['CXCR3','CCR6'],...DEFX};
+const blind=s=>{const d=dr[s.id]||[];if(!d.length)return null;const i=S.pick[s.id]??0,m=strat(s).m,seg=((GS[s.id]||[])[i]||'').split('→').pop();let def=(DEF[s.id]||[]).filter(n=>m.includes(n));if(!def.length)def=m.filter(n=>n!==LIVE&&hasMk(seg,n));
+if(!def.length){const g=gs.find(q=>q.ids.includes(s.id))||{ids:[]};const oth=new Set(subs().filter(x=>x!==s&&g.ids.includes(x.id)).flatMap(x=>strat(x).m));def=m.filter(n=>n!==LIVE&&!oth.has(n))}
+return def.length&&def.every(n=>d.includes(n))?def:null};
+const blindMsg=s=>{const b=blind(s);return b?'이 Group 묶음으로는 '+esc(shortN(s.name))+'을(를) 구분할 수 없습니다. 이 세포를 정하는 마커('+b.map(esc).join(', ')+')가 모두 빠졌습니다. 다른 Group으로 옮기거나 마커 수가 적은 전략을 고르세요.':''};
+const strike=(s,d)=>{let o=esc(s);if(!d||!d.length)return o;if(d.includes(LIVE))o=o.replace(/^Live/,SK+'Live</s>');d.filter(n=>n!==LIVE).forEach(n=>{const q=esc(n).replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');o=o.replace(new RegExp('(^|[^A-Za-z0-9])('+q+')(?=high|low|int|dim|중간|\\+|−|-|\\s|$|[·,)/])','g'),'$1'+SK+'$2</s>')});return o};
+const gFilt=(g,d)=>{if(!d||!d.length)return esc(g);const lv=d.includes(LIVE),ds=d.filter(n=>n!==LIVE);return g.split('→').map(st=>st.trim()).filter(Boolean).map(st=>st.split(' · ').filter(pt=>!(lv&&/^Live/.test(pt))&&!ds.some(n=>hasMk(pt,n))).join(' · ')).filter(Boolean).map(esc).join(' → ')||'남은 마커로 할 수 있는 단계가 없습니다'};
+return '<h2>3. 아형별 gating 전략</h2>'+((S.ints||[]).length?'<p class="note" style="border-left:4px solid var(--blue);padding-left:8px">관심 마커: '+S.ints.map(x=>'<b>'+esc(x.name)+'</b> ('+LOC[x.loc]+', '+(x.subs&&x.subs.length?subs().filter(q=>x.subs.includes(q.id)).map(q=>esc(shortN(q.name))).join('·'):'선택한 모든 아형')+')').join(' · ')+'. 아래 전략 마커에 더해 해당 아형이 들어간 Group에 함께 들어가고, 채널이 모자라도 끝까지 남깁니다.</p>':'')+'<p>추천 순서대로 놓았습니다. 아형마다 하나씩 고르세요. 채널 수('+cap+'개)를 넘는 전략은 흐리게 표시됩니다. Gating 순서는 FSC/SSC와 단일세포 gate 다음부터 적었습니다.</p>'+
+'<div class="sum"><div><b>'+u.size+'</b>합친 마커 수(중복 제외)</div><div><b>'+cap+'</b>동시에 쓸 수 있는 채널</div><div><b class="'+(u.size>cap?'hard':'ok')+'">'+(nT+'개 Group')+'</b>예상 구성 ('+(S.grp?'직접 설정':'추천: 최소로 묶음')+')</div></div>'+
+'<details class="plate" id="kwBox"'+(S.kwOpen?' open':'')+'><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">선택한 마커가 표시하는 세포 ('+u.size+'개)</summary><ul class="warn" style="margin-top:8px">'+[...u].map(n=>'<li><b>'+esc(n)+'</b> · '+esc(kw(n)||meta(n)[2]||'설명 없음')+'</li>').join('')+'</ul></details>'+
+(gs.length?'<div class="plate"><h3>Group 구성</h3><p class="note">'+(S.grp?'직접 정한 묶음입니다.':'마커가 많이 겹치는 아형끼리 최소 개수의 Group으로 묶은 추천안입니다.')+' 아형마다 Group을 바꿔 직접 묶거나 나눌 수 있고, 4단계 Group도 이 묶음대로 만들어집니다.</p>'+
+gs.map((g,i)=>{const ic=[...g.set].filter(n=>n!==LIVE&&(meta(n)[3]||'s')!=='s');
+return '<div class="sub" style="margin-top:10px;padding-top:10px"><b>Group '+(i+1)+'</b> '+(g.set.size<=cap?'<span class="note">'+g.set.size+'/'+cap+'색</span>':(S.fit?(r=>'<span class="note">'+r.keep.length+'/'+cap+'색 사용</span> <span class="ok">채널에 맞춤 · 전체 '+g.set.size+'개 중 '+r.drop.length+'개 뺌</span>')(trim(g,cap)):'<span class="note">마커 '+g.set.size+'개 / 채널 '+cap+'개</span> <span class="hard">'+(g.set.size-cap)+'개 초과</span>'))+(ic.length?' <span class="note">· 세포내 마커('+ic.map(esc).join(', ')+') 때문에 Group 전체 고정·투과</span>':'')+
+'<div style="display:grid;gap:6px;margin-top:8px">'+g.ids.map((id,j)=>'<label style="display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;align-items:center"><span>'+esc(g.names[j])+(S.fit&&blind(subs().find(x=>x.id===id))?'<span class="hard" style="display:block;font-size:14px">구분 불가: 정하는 마커가 모두 빠짐</span>':'')+'</span><select id="gp-'+id+'" aria-label="Group 선택">'+gopt(i)+'</select></label>').join('')+'</div>'+(g.set.size>cap?fitBox(g,cap):'<div class="mk" style="margin-top:8px">'+[...g.set].map(n=>'<span title="'+esc(kw(n))+'">'+esc(n)+'</span>').join('')+'</div>')+'</div>'}).join('')+
+'<div class="bar" style="margin-top:12px"><button id="grpRec"'+(S.grp?'':' disabled')+'>추천 묶음으로 되돌리기</button>'+(gs.some(g=>g.set.size>cap)||S.fit?'<button id="fitT" class="'+(S.fit?'':'main')+'" aria-pressed="'+!!S.fit+'">'+(S.fit?'전체 마커로 4단계 만들기 (채널 부족 그대로)':'채널에 맞춘 추천으로 4단계 만들기')+'</button>':'')+'</div></div>':'')+
+gs.map((g,gi)=>'<div class="sub"><h3 style="font-size:20px">Group '+(gi+1)+' <span class="note" style="font-weight:400">'+esc(gLab({about:g.names.join(' + ')}))+'</span></h3>'+(R=>'<div class="card on" style="margin-top:12px;gap:14px">'+R.map(r=>r[0]).join('<hr style="border:0;border-top:1px solid var(--line);margin:0;width:100%">')+'</div>'+R.map(r=>r[1]).join(''))(subs().filter(s=>g.ids.includes(s.id)).map(s=>(cs=>['<div style="display:grid;gap:6px"><h3 style="margin:0">'+esc(s.name)+((dr[s.id]||[]).length?' <span class="note" style="font-weight:400">· 뺀 마커: '+dr[s.id].map(esc).join(', ')+'</span>':'')+'</h3>'+(blindMsg(s)?'<p class="hard" style="margin:0;padding:8px 12px;border:2px solid var(--red);border-radius:10px;background:color-mix(in srgb,var(--red) 8%,transparent)">'+blindMsg(s)+'</p>':'')+cs[S.pick[s.id]??0].replace(/^<label class="[^"]*">/,'').replace(/<\/label>$/,'').replace('<input type="radio"','<input type="radio" hidden')+'</div>',cs.length>1?'<details id="alt-'+s.id+'"'+((S.altOpen||{})[s.id]?' open':'')+' style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--blue)">'+esc(shortN(s.name))+' 다른 전략 '+(cs.length-1)+'개 보기</summary><div class="cards">'+cs.filter((_,i)=>i!==(S.pick[s.id]??0)).join('')+'</div></details>':''])(s.st.map((x,i)=>{const on=(S.pick[s.id]??0)===i;
+return '<label class="card'+(on?' on':'')+(x.m.length>cap?' over':'')+'"><span class="rank">추천 '+(i+1)+'순위 · '+x.m.length+'색'+(x.m.length>cap?' · 채널 부족':'')+'</span>'+
+'<span style="display:flex;gap:8px;align-items:center"><input type="radio" name="pk-'+s.id+'" id="pk-'+s.id+'-'+i+'"'+(on?' checked':'')+' style="width:18px;height:18px;accent-color:var(--blue)"><b>'+esc(x.t)+'</b></span>'+
+'<span class="mk">'+x.m.filter(n=>!(on&&(dr[s.id]||[]).includes(n))).map(n=>'<span title="'+esc(kw(n))+'">'+esc(n)+'</span>').join('')+'</span>'+
+((GS[s.id]||[])[i]?'<span class="pc"><b>Gating 순서</b> '+(on?gFilt(GS[s.id][i],dr[s.id]):esc(GS[s.id][i]))+(on&&(dr[s.id]||[]).length?'<span class="note" style="display:block">뺀 마커('+dr[s.id].map(esc).join(', ')+')가 들어간 단계는 빼고, 지금 마커로 할 수 있는 단계만 적었습니다.</span>':'')+'</span>':'')+'<span class="pc"><b>장점</b>'+(on&&(dr[s.id]||[]).length?' <span class="note">(모든 마커를 넣었을 때 기준)</span>':'')+' '+esc(x.p)+'</span>'+(on&&(dr[s.id]||[]).length?(e=>'<span class="pc"><i>놓치는 점</i>'+e.lines.map(l=>'<span style="display:block;margin-top:2px">'+l+'</span>').join('')+'</span>')(effOf(s,i,x,dr[s.id])):'')+'<span class="pc"><i>한계</i>'+(on&&(dr[s.id]||[]).length?' <span class="note">(전략 자체의 한계)</span>':'')+' '+esc(x.c)+'</span></label>'}))))+'</div>').join('')+
+smpEst(nT)+bar(2,4,'패널 만들기')}
+function v4(){
+if(S.sig!==sig()||!S.tubes.length)buildTubes();
+const t=S.tubes[S.tab]||S.tubes[0];S.tab=S.tubes.indexOf(t);
+const out=issues(t),A=avail(),sp=S.sp;
+const rows=t.markers.map(m=>{const f=fb(m.f),g=G[m.id],md=meta(m.name);
+const opts='<option value="">선택 안 함</option>'+A.map(x=>'<option value="'+esc(x.n)+'"'+(x.n===m.f?' selected':'')+'>'+esc(x.n)+' · '+eff(x)+' nm · 밝기 '+x.b+'</option>').join('');
+const cl=md[1].map(c=>esc(c[0])+' ('+esc(c[1])+' 숙주)').join(', ');
+const q=m.name===LIVE?'fixable viability dye '+(m.f||''):(m.ind?'anti-'+sp+' '+m.name+' purified '+(md[1][0]?md[1][0][0]:''):'anti-'+sp+' '+m.name+' '+(md[1][0]?md[1][0][0]+' ':'')+(m.f||''));
+const ab=m.name===LIVE?'<span>'+esc(md[2])+'</span>':
+(m.ind?'<span><b>간접</b> · 1차: 비표지 '+esc(m.name)+' 항체 ('+esc(m.host)+' 숙주) → 2차: anti-'+esc(m.host)+' IgG'+(m.f?'-'+esc(m.f):'')+'</span><select id="ho'+m.id+'" aria-label="1차 항체 숙주">'+HOSTS.map(h=>'<option'+(h===m.host?' selected':'')+'>'+h+'</option>').join('')+'</select>'
+:'<span>'+(cl?'대표 클론: '+cl:'클론 정보 없음: 직접 확인')+'</span>'+(md[2]?'<span>'+esc(md[2])+'</span>':''))+
+'<a href="https://www.google.com/search?q='+encodeURIComponent(q)+'" target="_blank" rel="noopener">판매 제품 검색</a>'+
+(m.name!==LIVE?'<label class="ind"><input type="checkbox" id="in'+m.id+'"'+(m.ind?' checked':'')+'> 간접 염색(2차 항체)</label>':'');
+return '<div class="row'+(g!=null?' g':'')+'"'+(g!=null?' style="--g:'+GC[g%GC.length]+'"':'')+' data-id="'+m.id+'"><div class="nm">'+esc(m.name)+(kw(m.name)?'<span class="note" style="display:block;font-weight:400">'+esc(kw(m.name))+'</span>':'')+'</div>'+
+'<div style="display:grid;gap:6px"><select id="lv'+m.id+'" aria-label="발현량">'+Object.keys(LV).map(k=>'<option value="'+k+'"'+(k===m.lv?' selected':'')+'>발현 '+LV[k]+'</option>').join('')+'</select>'+
+(m.name!==LIVE?'<select id="lc'+m.id+'" aria-label="위치">'+Object.keys(LOC).map(k=>'<option value="'+k+'"'+(k===(m.loc||'s')?' selected':'')+'>'+LOC[k]+'</option>').join('')+'</select>':'')+'</div>'+
+'<div class="fs"><select id="fl'+m.id+'" aria-label="형광색소">'+opts+'</select>'+(m.lock?'<span class="lock">직접 고름</span> ':'')+(g!=null?'<span class="gb">충돌 그룹 '+'ABCDEFGHIJ'[g%10]+'</span>':'')+'</div>'+
+'<button class="x" id="del'+m.id+'" aria-label="'+esc(m.name)+' 삭제">×</button><div class="ab">'+ab+'</div></div>'}).join('');
+return '<h2>4. 패널과 항체 후보</h2>'+
+'<div class="tabs">'+S.tubes.map((x,i)=>'<button id="tb'+i+'" class="'+(i===S.tab?'on':'')+'">Group '+(i+1)+(gLab(x)?' · '+esc(gLab(x)):'')+' · '+x.markers.length+'색</button>').join('')+'</div>'+
+'<p class="note">'+esc(t.about)+'</p>'+
+'<div class="plate"><svg id="chart" role="img" aria-label="배정된 형광색소의 발광 스펙트럼 근사 그래프"></svg><p class="note">곡선은 발광 최대 파장 중심의 근사치이고, 높이는 상대 밝기입니다. 충돌·주의 조합은 그룹별 같은 색 점선과 이름으로 표시됩니다. 곡선이나 마커 이름에 마우스를 올리거나 누르면 그 곡선만 진하게 보이고 형광색소와 최대 파장이 나옵니다. 세로 점선은 장비 레이저 파장이고, 곡선을 고르면 그 색소를 여기하는 레이저 선이 굵게 표시됩니다.</p></div>'+
+'<div class="grid"><div>'+rows+
+'<div class="addf"><input type="text" id="newMk" placeholder="마커 추가 (예: 자체 항체)"><select id="newLv" aria-label="새 마커 발현량">'+Object.keys(LV).map(k=>'<option value="'+k+'"'+(k==='unk'?' selected':'')+'>발현 '+LV[k]+'</option>').join('')+'</select><select id="newLoc" aria-label="새 마커 위치">'+Object.keys(LOC).map(k=>'<option value="'+k+'">'+LOC[k]+'</option>').join('')+'</select><button id="addMk">추가</button></div>'+
+'<div class="bar"><button class="main" id="auto">자동 배정</button><button id="reset">직접 고른 것까지 다시 배정</button><button id="undo">되돌리기</button><button id="copy">패널 복사</button><button id="rebuild" style="color:var(--red);border-color:var(--red)">3단계 기준으로 초기화</button></div>'+
+'<p class="note" id="msg" aria-live="polite"></p></div>'+
+'<div><h3>점검 결과</h3><ul class="warn">'+(out.length?out.map(o=>'<li class="'+(o.k==='hard'?'hard':'')+(o.g!=null?' g':'')+'"'+(o.g!=null?' style="--g:'+GC[o.g%GC.length]+'"':'')+'>'+(o.g!=null?'<span class="dot" style="background:var(--g)"></span><b>그룹 '+'ABCDEFGHIJ'[o.g%10]+'</b> · ':'')+(o.k==='hard'?'충돌 · ':'주의 · ')+o.t+'</li>').join(''):'<li class="ok">겹치는 조합이 없습니다.</li>')+'</ul>'+
+'<div class="cols" style="margin-top:16px"><div><h3>간접 염색은 언제</h3><ul><li>원하는 형광색소로 표지된 제품이 없을 때</li><li>자체 개발 항체처럼 비표지 항체만 있을 때</li><li>발현이 낮아 신호 증폭이 필요할 때 (배정 시 한 단계 밝게 계산)</li><li>튜브 안 간접 염색 1차 항체끼리는 숙주가 서로 달라야 함</li></ul></div>'+
+'<div><h3>실험 전 체크리스트</h3><ul><li>형광색소별 단일 염색 보정 대조군</li><li>발현이 낮거나 연속적인 마커는 FMO</li><li>Fc 수용체 차단'+(S.sp==='mouse'?' (anti-CD16/32 등)':'')+'</li><li>간접 염색에는 2차 항체만 넣은 대조군</li><li>자극에 따라 변하는 마커는 비자극 대조군</li><li>항체마다 적정(titration)</li></ul></div></div>'+
+'</div></div>'+bar(3,5,'샘플 계획')}
+function render(){
+nav();const v=[v1,v2,v3,v4,v5,v6][S.step-1]();
+$('view').innerHTML='<div class="wrap">'+v+'</div>';draw();save()}
+function msg(t){const e=$('msg');if(e)e.textContent=t}
+function setLasers(a){snap();S.lasers=[...new Set(a)].sort((x,y)=>x-y);render()}
+document.addEventListener('mouseover',e=>{const l=e.target.closest&&e.target.closest('label[data-sd]'),bx=document.getElementById('sdBox');if(!l||!bx)return;const id=l.dataset.sd,d=sdesc(id);if(d)bx.innerHTML='<b>'+esc(l.textContent.trim().split(' · ')[0].split(' (')[0])+'</b> · '+esc(d)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id||'';
+if(id==='mx-copy'){const d=mixData(),L=['Group\t단계\t항체\t색소\t1회당 μL\tmix μL'];d.steps.filter(s=>s.rows).forEach(s=>{s.rows.forEach(r=>L.push(['Group '+(s.i+1),s.lab,r.x.name,r.x.f||'-',r.u,r.main].join('\t')));if(s.k!=='live'){if(s.bsb)L.push(['Group '+(s.i+1),s.lab,'Brilliant Stain Buffer','-',s.bsb,r1(s.bsb*s.tests)].join('\t'));L.push(['Group '+(s.i+1),s.lab,'1회 분주량 (mix 합계)','-',r1(s.sumU+s.bsb),r1((s.sumU+s.bsb)*s.tests)].join('\t'))}});
+L.push('');L.push('마커\t색소\t횟수\t필요 μL');d.ab.forEach(a=>L.push([a.name,a.f||'-',a.t,r1(a.u*ceilT(a.t,d.X.over))].join('\t')));
+{const q=matrix(d);L.push('');L.push(['튜브','개수',...q.cols.map(c=>(c.f||'-')+' '+c.name)].join('\t'));q.rows.forEach(r=>L.push([r.lab+(r.sub?' ('+r.sub+')':''),r.n,...q.cols.map(c=>r.on[c.k]||'')].join('\t')))}
+navigator.clipboard.writeText(L.join('\n')).then(()=>msg('표를 복사했습니다. 엑셀에 붙여 넣을 수 있어요.'),()=>msg('복사가 막혀 있습니다.'));return}
+if(id==='pc-ref'){snap();const [m]=smp();m.pct=m.pct||{};subs().forEach(s=>{const r=tref(s.id);if(r&&!r[4]&&(m.pct[s.id]==null||m.pct[s.id]===''))m.pct[s.id]=r[0]});render();return}
+if(/^go\d$/.test(id)){S.step=+id.slice(2);render();window.scrollTo(0,0);return}
+if(b.dataset.mk!=null){snap();const k=b.dataset.g,n=b.dataset.mk;S.ex=S.ex||{};S.keep=S.keep||{};const ex=S.ex[k]||[],kp=S.keep[k]||[];
+if(b.getAttribute('aria-pressed')==='true'){S.ex[k]=ex.concat(n);S.keep[k]=kp.filter(x=>x!==n)}else{S.ex[k]=ex.filter(x=>x!==n);S.keep[k]=kp.concat(n)}S.fit=1;render();return}
+if(id.startsWith('pre'))return setLasers(PRE[+id.slice(3)][1]);
+if(/^lz\d+$/.test(id)){const w=+id.slice(2);return setLasers(S.lasers.includes(w)?S.lasers.filter(x=>x!==w):[...S.lasers,w])}
+if(id==='addLz'){const v=Math.round(+$('newLz').value);if(!(v>=300&&v<=850))return;setLasers([...S.lasers,v]);return}
+if(id.startsWith('tb')){S.tab=+id.slice(2);render();return}
+if(id==='grpRec'){snap();S.grp=null;render();return}
+if(id.startsWith('qk-')){snap();const n=id.slice(3),t=TLRL.find(q=>q[0]===n);S.ints=S.ints||[];const j=S.ints.findIndex(x=>x.name===n);if(j>=0)S.ints.splice(j,1);else S.ints.push({name:n,loc:t[1],lv:'var',subs:[]});render();return}
+if(id==='im-add'){const n=$('im-name').value.trim();if(!n)return;snap();S.ints=S.ints||[];if(!S.ints.some(x=>x.name===n))S.ints.push({name:n,loc:$('im-loc').value,lv:$('im-lv').value,subs:[]});render();return}
+if(id.startsWith('im-d-')){snap();S.ints.splice(+id.slice(5),1);render();return}
+if(id==='subClr'){snap();S.subs=[];S.pick={};S.grp=null;render();return}
+if(id==='fitT'){snap();S.fit=!S.fit;render();return}
+const t=S.tubes[S.tab];
+if(id.startsWith('del')){snap();t.markers=t.markers.filter(m=>m.id!=id.slice(3));render();return}
+if(id==='auto'){snap();assign(t);render();msg('직접 고른 색소는 두고 나머지를 배정했습니다.');return}
+if(id==='reset'){snap();assign(t,1);render();msg('모든 마커를 다시 배정했습니다.');return}
+if(id==='undo'){if(!hist.length)return msg('되돌릴 내용이 없습니다.');S=JSON.parse(hist.pop());render();return}
+if(id==='rebuild'){snap();buildTubes();render();msg('3단계 선택 기준으로 다시 만들었습니다. 되돌리기로 복구할 수 있습니다.');return}
+if(id==='addMk'){const n=$('newMk').value.trim();if(!n)return;snap();const nid=Math.max(0,...S.tubes.flatMap(x=>x.markers.map(m=>m.id)))+1;
+t.markers.push({id:nid,name:n,lv:$('newLv').value,loc:$('newLoc').value,f:'',lock:0,ind:0,host:'마우스'});assign(t);render();return}
+if(id==='copy'){const L=['Group\t마커\t위치\t발현량\t형광색소\t레이저(nm)\t염색 방식\t대표 클론(숙주)'];
+S.tubes.forEach((x,i)=>x.markers.forEach(m=>{const f=fb(m.f),md=meta(m.name);
+L.push(['Group '+(i+1),m.name,m.name===LIVE?'-':LOC[m.loc||'s'],LV[m.lv],m.f||'-',f?eff(f):'-',m.ind?'간접 (1차 '+m.host+' 숙주 → anti-'+m.host+' IgG)':'직접',md[1].map(c=>c[0]+'('+c[1]+')').join(', ')||'-'].join('\t'))}));
+navigator.clipboard.writeText(L.join('\n')).then(()=>msg('모든 Group을 표 형식으로 복사했습니다.'),()=>msg('복사가 막혀 있습니다.'))}});
+document.addEventListener('change',e=>{const x=e.target,id=x.id||'';
+if(id==='ins'){snap();const p=INS[+x.value];if(p){S.ins=p.n;S.lasers=p.lz.slice();S.on=p.on.slice();S.geo=p.geo}else S.ins='';render();return}
+if(id==='geo'){snap();S.geo=x.value;render();return}
+if(id.startsWith('fp-')){snap();const n=FP[+id.slice(3)][0];S.fp=(S.fp||[]).includes(n)?S.fp.filter(y=>y!==n):(S.fp||[]).concat(n);S.grp=null;render();return}
+if(/^im-[vls]-/.test(id)){snap();const p=id.split('-'),it=S.ints[+p[2]];if(!it)return;
+if(p[1]==='v')it.lv=x.value;else if(p[1]==='l')it.loc=x.value;else{const sid=p.slice(3).join('-');it.subs=it.subs||[];it.subs=x.checked?[...it.subs,sid]:it.subs.filter(q=>q!==sid)}render();return}
+if(id.startsWith('mx-')){snap();const X=mx(),k=id.slice(3);if(k==='fmt'){X.fmt=x.value;X.vol=x.value==='plate'?50:100}else X[k]=Math.max(0,+x.value||0);render();return}
+if(id.startsWith('ul-')){snap();mx().ul[id.slice(3)]=Math.max(0,+x.value||0);render();return}
+if(id.startsWith('sx-')){const k=id.split('-')[1],mm=+($('sx-'+k+'-m')||{}).value||0,ee=Math.round(+($('sx-'+k+'-e')||{}).value||0);snap();const [m]=smp();m[k]=Math.max(0,mm*10**Math.max(0,Math.min(12,ee)));render();return}
+if(id.startsWith('sm-')){snap();const [m]=smp();const k=id.slice(3);
+if(k==='type'){m.type=x.value;const t=SMP[S.sp].find(q=>q.k===m.type);m.y=t.y;m.amt=t.k==='wb'?(S.sp==='human'?5:100):1}
+else if(k==='comp'||k==='src')m[k]=x.value;
+else m[k]=Math.max(0,+x.value||0);
+if(k==='n'||k==='cond')m[k]=Math.max(1,Math.round(m[k]));
+render();return}
+if(id.startsWith('is-')){snap();const [m]=smp();if(!m.iso)m.iso={};m.iso[id.slice(3)]=x.checked;render();return}
+if(id.startsWith('pc-')){snap();const [m]=smp();m.pct=m.pct||{};const k=id.slice(3);if(x.value==='')delete m.pct[k];else m.pct[k]=Math.max(0,Math.min(100,+x.value||0));render();return}
+if(id.startsWith('fm-')){snap();const [m]=smp();if(!m.fmo)m.fmo={};m.fmo[id.slice(3)]=x.checked;render();return}
+if(id.startsWith('sp-')){snap();S.sp=id.slice(3);S.ints=(S.ints||[]).filter(x=>!(S.sp==='mouse'&&x.name==='TLR10')).map(x=>({...x,subs:[]}));S.subs=[];S.pick={};S.grp=null;render();return}
+if(id.startsWith('sb-')){snap();const k=id.slice(3);S.sdLast=k;S.subs=x.checked?[...S.subs,k]:S.subs.filter(s=>s!==k);render();return}
+if(id.startsWith('pk-')){snap();const p=id.split('-');S.pick[p[1]]=+p[2];render();return}
+if(id.startsWith('gp-')){snap();const m={};groups().forEach((g,i)=>g.ids.forEach(s=>m[s]=i));m[id.slice(3)]=+x.value;
+const ks=[...new Set(Object.values(m))].sort((a,b)=>a-b);Object.keys(m).forEach(s=>m[s]=ks.indexOf(m[s]));S.grp=m;render();return}
+if(id.startsWith('cn-')){snap();const k=id.slice(3);S.on=x.checked?[...S.on,k]:S.on.filter(q=>q!==k);render();return}
+const t=S.tubes[S.tab];if(!t)return;const m=t.markers.find(q=>q.id==id.replace(/^\D+/,''));if(!m)return;snap();
+if(id.startsWith('lv'))m.lv=x.value;
+if(id.startsWith('fl')){m.f=x.value;m.lock=x.value?1:0}
+if(id.startsWith('in')){m.ind=x.checked?1:0;if(m.ind){const h=(meta(m.name)[1][0]||[])[1];m.host=h||'마우스'}}
+if(id.startsWith('ho'))m.host=x.value;
+if(id.startsWith('lc'))m.loc=x.value;
+render()});
+document.addEventListener('toggle',e=>{if(e.target.id==='kwBox'){S.kwOpen=e.target.open;save()}if((e.target.id||'').startsWith('alt-')){S.altOpen=S.altOpen||{};S.altOpen[e.target.id.slice(4)]=e.target.open;save()}},true);
+const ro=new ResizeObserver(draw);ro.observe(document.body);
+render();
+}
+</script>
+</body>
+</html>
