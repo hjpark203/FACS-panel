@@ -51,7 +51,7 @@ var MEM_FS = NOISE + [
 'vec3 V=normalize(-vP);vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;',
 'vec3 q=vO*13.0+uSeed;float m1=snoise(q+uTime*0.05);',
 '#ifdef SPHERE',
-'vec3 mic=vec3(m1,snoise(q+17.3),snoise(q+31.7));N=normalize(N+mic*0.13*uDetail*(1.0-0.75*uFace));',
+'if(uDetail>0.0){vec3 mic=vec3(m1,snoise(q+17.3),snoise(q+31.7));N=normalize(N+mic*0.13*uDetail*(1.0-0.75*uFace));}',
 '#endif',
 'float ndv=clamp(dot(N,V),0.0,1.0);float fres=pow(1.0-ndv,2.4);',
 'vec3 L1=normalize(vec3(-0.55,0.7,0.55));vec3 L2=normalize(vec3(0.75,0.25,-0.5));vec3 L3=normalize(vec3(0.1,-0.9,0.3));',
@@ -160,7 +160,7 @@ var COMP_FS = [
 'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}',
 'void main(){vec3 c=texture2D(tD,vUv).rgb;',
 '#ifdef DOF',
-'if(uDof>0.0){float z=-vz(vUv);float coc=clamp((abs(z-uFocus)-uFocus*0.3)/(uFocus*1.0),0.0,1.0);if(coc>0.02){vec3 acc=c;float wsum=1.0;float a=hash(vUv*913.0)*6.2832;',
+'if(uDof>0.5){float z=-vz(vUv);float coc=clamp((abs(z-uFocus)-uFocus*0.3)/(uFocus*1.0),0.0,1.0);if(coc>0.02){vec3 acc=c;float wsum=1.0;float a=hash(vUv*913.0)*6.2832;',
 'for(int i=0;i<12;i++){float fi=float(i);float r=sqrt((fi+0.5)/12.0);float th=a+fi*2.39996;vec2 o=vec2(cos(th),sin(th))*r*coc*uDof*uPx;acc+=texture2D(tD,vUv+o).rgb;wsum+=1.0;}c=acc/wsum;}}',
 '#endif',
 'c+=texture2D(tB1,vUv).rgb*uB1+texture2D(tB2,vUv).rgb*uB2;c*=uExp;c=aces(c);',
@@ -493,11 +493,11 @@ function init(container, opts) {
   }
 
   /* ---- playback ---- */
-  var raf = 0, startAt = 0, playing = false, visible = true, slow = 0, frames = 0, lastNow = 0;
+  var lite = false, raf = 0, startAt = 0, playing = false, visible = true, slow = 0, frames = 0, lastNow = 0;
   function frame(now) {
     raf = 0; if (!playing) return;
     var t = (now - startAt) / 1000;
-    if (lastNow) { var dt = now - lastNow; frames++; if (frames > 8) { slow = slow * 0.9 + dt * 0.1; if (slow > 30 && frames % 30 === 0 && qScale > 0.55) { qScale *= 0.8; resize(); } } }
+    if (lastNow) { var dt = now - lastNow; frames++; if (frames > 25) { slow = slow ? slow * 0.9 + dt * 0.1 : dt; if (slow > 27 && frames % 24 === 0) { if (useDof) { useDof = false; } else if (!lite) { lite = true; cells.forEach(function (c) { if (!c.hero) c.mem.material.uniforms.uDetail.value = 0; }); } else if (qScale > 0.8) { qScale = Math.max(0.8, qScale * 0.9); resize(); } slow = 0; frames = 10; } } }
     lastNow = now;
     if (t >= DUR) { apply(DUR); render(); playing = false; return; }
     apply(t); render(); raf = requestAnimationFrame(frame);
