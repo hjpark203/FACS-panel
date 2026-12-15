@@ -76,13 +76,17 @@ header{border-bottom:1px solid var(--line)}
 .hero-cta:focus-visible,#heroReplay:focus-visible{outline:3px solid #9fdcff;outline-offset:3px}
 #heroReplay{position:absolute;z-index:3;right:16px;bottom:16px;min-height:40px;padding:0 16px;border:1px solid rgba(150,205,230,.35);border-radius:999px;background:rgba(7,19,33,.72);color:#dcecf5;font:inherit;font-size:13px;cursor:pointer}
 #hero.noanim #heroReplay{display:none}
+#heroLang{position:absolute;z-index:3;top:16px;right:16px;display:flex;gap:4px}
+#heroLang button{min-height:36px;padding:0 14px;border:1px solid rgba(150,205,230,.35);border-radius:999px;background:rgba(7,19,33,.72);color:#dcecf5;font:inherit;font-size:13px;cursor:pointer}
+#heroLang button[aria-pressed=true]{background:#398db8;border-color:#398db8;color:#fff}
+#heroLang button:focus-visible{outline:3px solid #9fdcff;outline-offset:3px}
 body.heroon #fnav,body.heroon #toast{display:none}
 body.docm #hero{display:none}
 @media print{#hero{display:none!important}}
 @media(max-width:760px){
 #hero{display:flex;flex-direction:column;align-items:stretch;min-height:0}
 #hero::after{display:none}
-.hero-in{order:1;padding:36px 20px 4px}
+.hero-in{order:1;padding:68px 20px 4px}
 .hero-in>*{max-width:none}
 .hero-eye{margin-bottom:12px;font-size:11px}
 .hero-t{margin-bottom:12px;font-size:28px}
@@ -1762,6 +1766,7 @@ bar.style.cssText='display:flex;justify-content:flex-end;gap:4px;margin:0 0 8px'
 b.style.cssText='border:1px solid var(--line,#ccc);border-radius:999px;padding:6px 12px;min-height:32px;font:inherit;font-size:14px;cursor:pointer;background:'+(lang===k?'var(--blue,#2563eb)':'transparent')+';color:'+(lang===k?'#fff':'inherit');
 b.addEventListener('click',e=>{e.stopPropagation();if(lang===k)return;try{localStorage.setItem('facs-lang',k)}catch(x){}location.reload()});bar.appendChild(b)});
 {const h=document.querySelector('header .wrap')||document.body;h.insertBefore(bar,h.firstChild)}
+{const he=document.getElementById('hero');if(he){const hb=document.createElement('div');hb.id='heroLang';hb.setAttribute('translate','no');[['ko','한국어'],['en','English']].forEach(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',String(lang===k));b.addEventListener('click',e=>{e.stopPropagation();if(lang===k)return;try{localStorage.setItem('facs-lang',k)}catch(x){}location.reload()});hb.appendChild(b)});he.appendChild(hb)}}
 if(lang!=='en')return;
 document.documentElement.lang='en';
 const D=JSON.parse(document.getElementById('i18n-en').textContent),H=/[가-힣]/,
@@ -1778,8 +1783,8 @@ tr=s=>{if(!H.test(s))return s;for(const r of R0)if(s.includes(r[0]))s=s.split(r[
 AT=['title','aria-label','placeholder'],
 el=n=>{AT.forEach(a=>{const v=n.getAttribute&&n.getAttribute(a);if(v&&H.test(v)){const t=tr(v);if(t!==v)n.setAttribute(a,t)}})},
 tx=n=>{const v=n.nodeValue;if(v&&H.test(v)){const t=tr(v);if(t!==v)n.nodeValue=t}},
-walk=r=>{if(!r)return;if(r.nodeType===3){tx(r);return}if(r.nodeType!==1||r.id==='langBar'||r.tagName==='SCRIPT'||r.tagName==='STYLE')return;el(r);
-const w=document.createTreeWalker(r,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1&&(n.id==='langBar'||n.tagName==='SCRIPT'||n.tagName==='STYLE')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+walk=r=>{if(!r)return;if(r.nodeType===3){tx(r);return}if(r.nodeType!==1||r.id==='langBar'||r.id==='heroLang'||r.tagName==='SCRIPT'||r.tagName==='STYLE')return;el(r);
+const w=document.createTreeWalker(r,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1&&(n.id==='langBar'||n.id==='heroLang'||n.tagName==='SCRIPT'||n.tagName==='STYLE')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
 let n;while((n=w.nextNode()))n.nodeType===3?tx(n):el(n)};
 const tt=()=>{const t=tr(document.title);if(t!==document.title)document.title=t};tt();walk(document.body);
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(walk);else if(m.type==='characterData')tx(m.target);else el(m.target)}tt()})
